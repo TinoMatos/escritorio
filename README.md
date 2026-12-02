@@ -5,7 +5,7 @@ Um painel ao vivo para o [Claude Code](https://claude.com/claude-code). Enquanto
 - **Aba Claude:** um cérebro de circuitos no centro e uma "mesa" por ferramenta (Terminal, Leitura, Edição, Skill, Web, MCP, Equipe, Modelos) que acende quando é usada, com estatísticas de respostas e tokens e uma **linha do tempo** animada das ações.
 - **Aba Skills:** todas as skills agrupadas por origem e todos os servidores MCP, com contagem de ferramentas, custo estimado em tokens e detalhe ao clicar.
 - **Voz:** o Claude narra o que fez ao fim de cada resposta (botão "Voz ligada/desligada" no topo).
-- **Roteador de modelo:** sugere Haiku, Sonnet ou Opus conforme a tarefa, para gastar menos.
+- **Roteador de modelo:** troca sozinho o modelo entre **Haiku, Sonnet e Opus** conforme a dificuldade da tarefa: tarefas simples vão para o Haiku (mais barato e rápido), as médias para o Sonnet e as pesadas ou complexas para o Opus. Assim você gasta menos tokens sem escolher o modelo à mão.
 
 ## Instalar
 
