@@ -1,0 +1,11 @@
+{
+  "name": "mods-tino",
+  "owner": { "name": "TinoMatos" },
+  "plugins": [
+    {
+      "name": "escritorio",
+      "source": "./",
+      "description": "Painel ao vivo do Claude Code: escritório animado, linha do tempo, skills e MCPs, voz narrando e roteador de modelo"
+    }
+  ]
+}
