@@ -1,6 +1,6 @@
 {
   "name": "escritorio",
-  "version": "0.18.5",
+  "version": "0.18.6",
   "description": "Painel ao vivo: o Claude trabalhando num escritorio, mesa por ferramenta, modelo que respondeu, arquivos, linha do tempo e topologia das skills rodando, com vinheta de abertura, transição de cinema por ferramenta e linha do tempo animada; roteador que escolhe Haiku, Sonnet ou Opus pela tarefa",
   "types": "./types/index.d.ts",
   "icon": "./.claude-plugin/icon.png"
