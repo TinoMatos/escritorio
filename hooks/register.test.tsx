@@ -330,6 +330,8 @@ test('aba Agentes: desenha a equipe unidps e acende só quem está trabalhando',
   for (const p of todas.partes) expect(p.source.length).toBeLessThan(LIMITE_SVG)
   const tudo = todas.partes.map(p => p.source).join('')
   for (const nome of ['Líder', 'Front-end', 'Back-end', 'Banco de dados', 'DevOps', 'QA', 'Segurança']) expect(tudo).toContain(nome)
+  for (const apelido of ['Michelangelo', 'Leonardo', 'Donatello', 'Rafael', 'Qualidade', 'Sentinela']) expect(tudo).toContain(apelido)
+  expect(tudo).toContain('EQUIPE DE AGENTES')
   // Só vetor: nenhuma imagem embutida.
   expect(tudo).not.toContain('<image')
   expect(tudo).not.toContain('base64')

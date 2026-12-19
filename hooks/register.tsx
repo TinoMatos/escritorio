@@ -1940,13 +1940,13 @@ export const register: Register = on => {
     )
     const listaEquipe = (
       <Box flexDirection="column">
-        <Text bold color={TEAL}>Equipe unidps nesta sessão</Text>
+        <Text bold color={TEAL}>Equipe de agentes nesta sessão</Text>
         {Object.keys(eq.porAgente).length === 0 && <Text dimColor>ninguém chamado ainda: quando o Claude delegar pra equipe, quem estiver trabalhando acende no desenho</Text>}
         {Object.entries(eq.porAgente)
           .sort((x, y) => y[1].at - x[1].at)
           .map(([nome, v]) => {
             const area = areaDoAgente(nome)
-            const apelido = area ? `${area.titulo}${area.papel ? ` · ${area.papel}` : ''}` : nome
+            const apelido = area ? `${area.titulo}${area.apelido ? ` (${area.apelido})` : ''}${area.papel ? ` · ${area.papel}` : ''}` : nome
             return (
               <Text key={nome} maxLines={1}>
                 <Text color={v.rodando > 0 ? GREEN : undefined}>{v.rodando > 0 ? '▶' : '·'}</Text>

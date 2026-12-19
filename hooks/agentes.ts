@@ -24,14 +24,15 @@ const FONTE = 'Segoe UI, sans-serif'
 type Area = 'lider' | 'frontend' | 'backend' | 'banco' | 'devops' | 'qa' | 'seguranca'
 
 /** As áreas da equipe, com uma cor discreta cada uma (a paleta do resto do painel). */
-export const AREAS: { id: Area; titulo: string; cor: string; agente: string }[] = [
-  { id: 'lider', titulo: 'Líder', cor: '#e6c07b', agente: 'unidps' },
-  { id: 'frontend', titulo: 'Front-end', cor: '#e8a87c', agente: 'unidps-frontend' },
-  { id: 'backend', titulo: 'Back-end', cor: '#7fb3d9', agente: 'unidps-backend' },
-  { id: 'banco', titulo: 'Banco de dados', cor: '#b49ad8', agente: 'unidps-banco' },
-  { id: 'devops', titulo: 'DevOps', cor: '#e07a7a', agente: 'unidps-devops' },
-  { id: 'qa', titulo: 'QA', cor: '#7fd1b9', agente: 'unidps-qa' },
-  { id: 'seguranca', titulo: 'Segurança', cor: '#9fb0ba', agente: 'unidps-seguranca' },
+// O apelido é o que o dono deu a cada um (as Tartarugas Ninja, mais Qualidade e Sentinela).
+export const AREAS: { id: Area; titulo: string; apelido: string; cor: string; agente: string }[] = [
+  { id: 'lider', titulo: 'Líder', apelido: '', cor: '#e6c07b', agente: 'unidps' },
+  { id: 'frontend', titulo: 'Front-end', apelido: 'Michelangelo', cor: '#e8a87c', agente: 'unidps-frontend' },
+  { id: 'backend', titulo: 'Back-end', apelido: 'Leonardo', cor: '#7fb3d9', agente: 'unidps-backend' },
+  { id: 'banco', titulo: 'Banco de dados', apelido: 'Donatello', cor: '#b49ad8', agente: 'unidps-banco' },
+  { id: 'devops', titulo: 'DevOps', apelido: 'Rafael', cor: '#e07a7a', agente: 'unidps-devops' },
+  { id: 'qa', titulo: 'QA', apelido: 'Qualidade', cor: '#7fd1b9', agente: 'unidps-qa' },
+  { id: 'seguranca', titulo: 'Segurança', apelido: 'Sentinela', cor: '#9fb0ba', agente: 'unidps-seguranca' },
 ]
 
 /**
@@ -49,12 +50,12 @@ export function ehDaEquipe(tipo: string): boolean {
 }
 
 /** A área de um agente (pelo nome, com ou sem prefixo) e o papel dele nela. */
-export function areaDoAgente(nome: string): { titulo: string; papel: string } | null {
+export function areaDoAgente(nome: string): { titulo: string; apelido: string; papel: string } | null {
   const n = nomeDoAgente(nome)
-  if (n === 'unidps') return { titulo: 'Líder', papel: '' }
+  if (n === 'unidps') return { titulo: 'Líder', apelido: '', papel: '' }
   const a = AREAS.find(x => x.id !== 'lider' && (n === x.agente || n.startsWith(`${x.agente}-`)))
   if (!a) return null
-  return { titulo: a.titulo, papel: n === a.agente ? '' : n.slice(a.agente.length + 1) }
+  return { titulo: a.titulo, apelido: a.apelido, papel: n === a.agente ? '' : n.slice(a.agente.length + 1) }
 }
 
 // ── Ícones em traço fino, centrados em 0,0, uns 28 px de lado ──────────────
@@ -145,8 +146,8 @@ function no(x: number, y: number, r: number, cor: string, icone: string, aceso: 
 
 const PISCA = '<animate attributeName="opacity" values="1;0.4;1" dur="1s" repeatCount="indefinite"/>'
 
-function texto(x: number, y: number, s: string, tam: number, cor: string, peso = 400, extra = ''): string {
-  return `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${tam}" font-weight="${peso}" fill="${cor}" font-family="${FONTE}">${s}${extra}</text>`
+function texto(x: number, y: number, s: string, tam: number, cor: string, peso = 400, extra = '', opacidade = 1): string {
+  return `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${tam}" font-weight="${peso}" fill="${cor}"${opacidade < 1 ? ` opacity="${opacidade}"` : ''} font-family="${FONTE}">${s}${extra}</text>`
 }
 
 function estado(x: number, y: number, ativo: boolean, cor: string, vezes: number): string {
@@ -174,7 +175,7 @@ export function agentesSvg(equipe: Equipe): { partes: { source: string; height: 
 
     // Linha do líder até o especialista: acende quando alguém da área está rodando.
     // No nó de cima a linha chega por baixo, onde fica o nome: para antes do texto.
-    const folga = Math.sin((ang * Math.PI) / 180) < -0.9 ? 40 : 4
+    const folga = Math.sin((ang * Math.PI) / 180) < -0.9 ? 54 : 4
     linhas.push(linha(ponto(ang, R_LIDER + 4), ponto(ang, RAIO - R_ESP - folga), a.cor, ativo, 1.6))
 
     // Revisor e testador: nós pequenos mais pra fora, um de cada lado.
@@ -198,7 +199,8 @@ export function agentesSvg(equipe: Equipe): { partes: { source: string; height: 
 
     nos.push(no(x, y, R_ESP, a.cor, ICONES[a.id], ativo))
     nos.push(texto(x, y + R_ESP + 16, a.titulo, 12, ativo ? a.cor : TEXTO, 700))
-    nos.push(estado(x, y + R_ESP + 29, ativo, a.cor, total))
+    nos.push(texto(x, y + R_ESP + 28, a.apelido, 9.5, a.cor, 400, '', ativo ? 1 : 0.75))
+    nos.push(estado(x, y + R_ESP + 41, ativo, a.cor, total))
   }
 
   const lider = AREAS[0]!
@@ -220,7 +222,7 @@ export function agentesSvg(equipe: Equipe): { partes: { source: string; height: 
     <filter id="luz" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
   </defs>
   <rect width="${AW}" height="${AH}" fill="url(#fundo)"/><rect width="${AW}" height="${AH}" fill="url(#pontos)"/>
-  <text x="18" y="26" font-size="10" letter-spacing="4" fill="#5fb3a1" font-family="${FONTE}">EQUIPE UNIDPS</text>
+  <text x="18" y="26" font-size="10" letter-spacing="4" fill="#5fb3a1" font-family="${FONTE}">EQUIPE DE AGENTES</text>
   <text x="${AW - 18}" y="26" text-anchor="end" font-size="10" fill="${rodando.length ? '#7fd1b9' : DIM}" font-family="${FONTE}">${rodando.length ? `${rodando.length} trabalhando` : 'ninguém trabalhando'}</text>
   ${linhas.join('\n  ')}
   ${centro}
@@ -230,6 +232,6 @@ export function agentesSvg(equipe: Equipe): { partes: { source: string; height: 
   return {
     partes: [{ source, height: AH }],
     height: AH,
-    alt: `Equipe unidps: o líder no centro, ligado a front-end, back-end, banco de dados, DevOps, QA e segurança, cada um com revisor e testador. ${rodando.length ? `Trabalhando agora: ${rodando.join(', ')}.` : 'Ninguém trabalhando agora.'}`,
+    alt: `Equipe de agentes: o líder no centro, ligado a front-end (Michelangelo), back-end (Leonardo), banco de dados (Donatello), DevOps (Rafael), QA (Qualidade) e segurança (Sentinela), cada um com revisor e testador. ${rodando.length ? `Trabalhando agora: ${rodando.join(', ')}.` : 'Ninguém trabalhando agora.'}`,
   }
 }
