@@ -440,7 +440,7 @@ test('aba Agentes: desenha a equipe unidps e acende só quem está trabalhando',
   const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
   await ui.press({ key: 'v-agentes' })
   const svg = ((await ui.find({ type: 'Svg' })) as { props?: { source?: string; alt?: string } } | undefined)?.props
-  for (const nome of ['Líder', 'Michelangelo', 'Leonardo', 'Donatello', 'Rafael']) expect(svg?.source ?? '').toContain(nome)
+  for (const nome of ['Líder', 'Michelangelo', 'Leonardo', 'Donatello', 'Rafael', 'Qualidade', 'Segurança']) expect(svg?.source ?? '').toContain(nome)
   expect(svg?.alt ?? '').toContain('Ninguém trabalhando agora')
   expect((await ui.find({ type: 'Text', text: /ninguém chamado ainda/ }))).toBeDefined()
   await ui.unmount()
