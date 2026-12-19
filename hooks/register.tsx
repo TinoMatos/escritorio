@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import type { Desk, Equipe, Item, Office, SkillUso, Skills, Spot, View } from '../types'
-import { AREAS, agentesSvg, ehDaEquipe } from './agentes'
+import { AREAS, agentesSvg, ehDaEquipe, nomeDoAgente } from './agentes'
 
 const PANE = 'escritorio'
 // Largura pedida pro painel ao abrir (em colunas). O engine limita a 45% da janela,
@@ -1444,169 +1444,6 @@ let skillsAbertaEm = 0
 let detalheAberto = ''
 let detalheAbertoEm = 0
 
-// ── Voz ──────────────────────────────────────────────────────────────────
-
-// Guardado em $.store: vale em todas as sessões até ser desligado.
-const VOZ = 'voz'
-
-// Tira o que não se lê em voz alta: blocos de código, tabelas, links, caminhos e marcações.
-export function paraFala(texto: string): string {
-  return texto
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/^\s*\|.*\|\s*$/gm, ' ')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/`([^`]*)`/g, '$1')
-    .replace(/https?:\/\/\S+/g, ' ')
-    .replace(/[A-Za-z]:[\\/][^\s,;)]+/g, ' ')
-    .replace(/^\s*>\s?/gm, '')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/[*_~#]+/g, '')
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-    .replace(/^\s*[-•]\s+/gm, '')
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\n{2,}/g, '\n')
-    .trim()
-    .slice(0, 1500)
-}
-
-let calar: AbortController | null = null
-
-function pararDeFalar() {
-  calar?.abort('nova mensagem')
-  calar = null
-}
-
-// No Windows o $.audio.speak não tem sintetizador: fala com a voz Francisca (edge-tts, pt-BR,
-// online). Gera e toca frase por frase, pra começar a falar em ~1,5s mesmo em resposta longa
-// (antes gerava o áudio inteiro primeiro e levava ~5s). Toca pelo winmm do próprio Windows,
-// sem abrir PowerShell. O texto vai pelo stdin.
-const FALA_PYTHON = [
-  'import asyncio, ctypes, os, queue, re, sys, tempfile, threading',
-  'import edge_tts',
-  "texto = sys.stdin.buffer.read().decode('utf-8').strip()",
-  "frases = [f for f in re.split(r'(?<=[.!?…:;])\s+', texto) if f.strip()]",
-  '# A primeira frase vai sozinha, pra começar logo; as outras em blocos de ~250 letras.',
-  'blocos = frases[:1]',
-  'for f in frases[1:]:',
-  '    if len(blocos) > 1 and len(blocos[-1]) + len(f) < 250: blocos[-1] += " " + f',
-  '    else: blocos.append(f)',
-  'mci = ctypes.windll.winmm.mciSendStringW',
-  'fila = queue.Queue()',
-  'def tocar():',
-  '    while (arq := fila.get()) is not None:',
-  "        mci(f'open \"{arq}\" type mpegvideo alias voz', None, 0, None)",
-  "        mci('play voz wait', None, 0, None)",
-  "        mci('close voz', None, 0, None)",
-  '        os.remove(arq)',
-  'async def gerar():',
-  '    for i, bloco in enumerate(blocos):',
-  "        arq = os.path.join(tempfile.gettempdir(), f'escritorio-voz-{os.getpid()}-{i}.mp3')",
-  "        await edge_tts.Communicate(bloco, 'pt-BR-FranciscaNeural').save(arq)",
-  '        fila.put(arq)',
-  'tocador = threading.Thread(target=tocar)',
-  'tocador.start()',
-  'try: asyncio.run(gerar())',
-  'finally:',
-  '    fila.put(None)',
-  '    tocador.join()',
-].join('\n')
-
-// Sem internet (ou sem edge-tts), cai no leitor do Windows, que é offline.
-const FALA_OFFLINE = [
-  '[Console]::InputEncoding = [Text.Encoding]::UTF8',
-  '$texto = [Console]::In.ReadToEnd()',
-  'Add-Type -AssemblyName System.Speech',
-  '$s = New-Object System.Speech.Synthesis.SpeechSynthesizer',
-  "$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'pt*' } | Select-Object -First 1",
-  'if ($v) { $s.SelectVoice($v.VoiceInfo.Name) }',
-  '$s.Speak($texto)',
-].join('\n')
-
-/** Roda um processo com o texto no stdin; resolve com o código de saída (0 se foi interrompido). */
-async function rodarFala($: any, argv: string[], texto: string, signal: AbortSignal): Promise<{ code: number; erro: string }> {
-  const fala = $.process.spawn({ argv, input: texto })
-  const parar = () => { void fala.return?.(undefined) }
-  signal.addEventListener('abort', parar, { once: true })
-  let erro = ''
-  try {
-    for (;;) {
-      const r = await fala.next()
-      if (r.done) return { code: signal.aborted ? 0 : r.value?.code ?? 0, erro }
-      if (r.value?.stream === 'stderr') erro += r.value.text
-    }
-  } finally {
-    signal.removeEventListener('abort', parar)
-  }
-}
-
-// O `python` do PATH muda: no VS Code ele vira o venv do projeto aberto (ex.: F:\fs-app\.venv),
-// que não tem o edge-tts, e a voz sumia. Tenta cada interpretador até um que tenha o edge-tts;
-// o `py -3` ignora o venv e acha o Python instalado. O -P não deixa um .py solto na pasta
-// atual (ex.: um ssl.py) tomar o lugar de um módulo de verdade.
-// O Python 3.14 (instalador novo) põe o `py` como alias de app em WindowsApps: no terminal
-// funciona, mas chamado direto por outro programa pode falhar. Pelo cmd o alias resolve.
-// Pelo cmd o código vai numa linha só, em base64, pra o cmd não quebrar as linhas e aspas.
-function pythonsDeFala(): string[][] {
-  const bytes = new TextEncoder().encode(FALA_PYTHON)
-  let bin = ''
-  for (const b of bytes) bin += String.fromCharCode(b)
-  const umaLinha = `import base64;exec(base64.b64decode('${btoa(bin)}').decode('utf-8'))`
-  return [
-    ['python', '-P', '-c', FALA_PYTHON],
-    ['py', '-3', '-P', '-c', FALA_PYTHON],
-    ['cmd.exe', '/d', '/c', 'py', '-3', '-P', '-c', umaLinha],
-  ]
-}
-
-/** Erros que querem dizer "esse Python não serve, tenta o próximo". */
-function pythonNaoServe(erro: string): boolean {
-  return /No module named '?edge_tts|ModuleNotFoundError|not recognized|não é reconhecido|No such file|ENOENT|cannot find/i.test(erro)
-}
-
-async function falarOnline($: any, texto: string, signal: AbortSignal): Promise<{ code: number; erro: string; via?: string }> {
-  const erros: string[] = []
-  let ultimo = { code: 1, erro: 'nenhum Python encontrado' }
-  for (const argv of pythonsDeFala()) {
-    const nome = argv[0] === 'cmd.exe' ? 'cmd py' : argv.slice(0, argv[0] === 'py' ? 2 : 1).join(' ')
-    try {
-      ultimo = await rodarFala($, argv, texto, signal)
-    } catch (error) {
-      ultimo = { code: 1, erro: String((error as Error)?.message ?? error) }
-    }
-    if (ultimo.code === 0 || signal.aborted) return { ...ultimo, via: nome }
-    // Última linha do erro de cada tentativa, pra o aviso dizer o que houve com cada uma.
-    erros.push(`${nome}: ${ultimo.erro.trim().split(/\r?\n/).pop() || `saiu com ${ultimo.code}`}`)
-    if (ultimo.erro && !pythonNaoServe(ultimo.erro) && !/ENOENT|spawn|EACCES|UNKNOWN/i.test(ultimo.erro)) break
-  }
-  return { code: ultimo.code || 1, erro: erros.join(' | ') }
-}
-
-/** Fala o texto; resolve com o caminho que funcionou (pra linha de diagnóstico). */
-async function falar($: any, texto: string, signal: AbortSignal): Promise<string> {
-  const { platform } = await $.session.info()
-  if (platform !== 'windows' && platform !== 'wsl') {
-    await $.audio.speak(texto, { signal })
-    return 'leitor do sistema'
-  }
-  const online = await falarOnline($, texto, signal)
-  if (online.code === 0 || signal.aborted) return `${online.via ?? 'python'} (Francisca)`
-  const offline = await rodarFala($, ['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', FALA_OFFLINE], texto, signal)
-  if (offline.code !== 0) {
-    const leitor = offline.erro.trim().split(/\r?\n/).filter(Boolean).slice(-1)[0] || `saiu com ${offline.code}`
-    throw new Error(`${online.erro} | leitor do Windows: ${leitor}`)
-  }
-  return `leitor do Windows (a Francisca falhou: ${online.erro})`
-}
-
-/** Linha discreta no chat (não vai pro modelo) dizendo o que a voz fez. */
-function vozLog($: any, texto: string): void {
-  try {
-    $.ui.log(`🔊 voz: ${texto}`)
-  } catch {
-    // sem onde escrever: segue
-  }
-}
-
 // ── Ganchos ──────────────────────────────────────────────────────────────
 
 let modeloPedido = ''
@@ -1696,10 +1533,6 @@ export const register: Register = on => {
       description: 'Abre o painel do escritório: o Claude trabalhando ao vivo',
     })
     await $.command.register({
-      name: 'voz',
-      description: 'Liga ou desliga o Claude lendo as respostas em voz alta',
-    })
-    await $.command.register({
       name: ROTEADOR,
       description: 'Liga ou desliga a escolha automática de modelo (Haiku/Sonnet/Opus) pela tarefa',
     })
@@ -1733,14 +1566,6 @@ export const register: Register = on => {
     return { text: 'Painel do escritório aberto.' }
   })
 
-  on('command.run', { command: 'voz' }, async $ => {
-    const liga = !(await $.store.get(VOZ))
-    await $.store.set(VOZ, liga)
-    if (!liga) pararDeFalar()
-
-    return { text: liga ? 'Voz ligada: vou ler as respostas em voz alta.' : 'Voz desligada.' }
-  })
-
   on('command.run', { command: ROTEADOR }, async $ => {
     // Ligado por padrão: só `false` guardado desliga.
     const liga = (await $.store.get(ROTEADOR)) === false
@@ -1758,10 +1583,6 @@ export const register: Register = on => {
   // Escolhe o modelo quando a mensagem chega. Comandos (/rapido, /medio, /x) têm o
   // modelo deles; mensagens internas (avisos de tarefa) seguem a escolha anterior.
   on('prompt.submit', async ($, e, next) => {
-    // A voz só para quando o usuário manda uma mensagem nova. Antes parava em todo
-    // turn.start, e turnos automáticos logo depois da resposta (outros plugins,
-    // avisos de tarefa) matavam a fala antes de sair som (01/12).
-    if (!e.isMeta && calar) pararDeFalar()
     if (!e.command && !e.isMeta) {
       await escolherRota($, e.text).catch(() => {
         rota = null
@@ -1783,25 +1604,6 @@ export const register: Register = on => {
   })
 
   on('turn.complete', async ($, e, next) => {
-    const vozLigada = !e.agentId && (await $.store.get(VOZ))
-    if (vozLigada && e.reason === 'answer') {
-      const fala = paraFala(e.answer)
-      if (fala) {
-        pararDeFalar()
-        const c = new AbortController()
-        calar = c
-        // Só o erro aparece no chat; fala que deu certo não deixa linha.
-        falar($, fala, c.signal)
-          .catch(async error => {
-            const msg = String((error as Error)?.message ?? error)
-            vozLog($, `erro: ${msg}`)
-            if (!c.signal.aborted) await $.ui.toast(`Não consegui falar: ${msg}`)
-          })
-          .finally(() => {
-            if (calar === c) calar = null
-          })
-      }
-    }
     if (!e.agentId) {
       const now = await $.clock.now()
       await update($, office, o => ({
@@ -1873,11 +1675,11 @@ export const register: Register = on => {
   // não da chamada da ferramenta, que volta assim que ele começa.
   on('agent.spawn', async ($, e, next) => {
     const res = await next(e)
-    if (ehDaEquipe(e.subagentType) && !res.deny) await mexeEquipe($, e.subagentType, 1, e.description)
+    if (ehDaEquipe(e.subagentType) && !res.deny) await mexeEquipe($, nomeDoAgente(e.subagentType), 1, e.description)
     return res
   })
   on('agent.report', async ($, e, next) => {
-    if (ehDaEquipe(e.subagentType)) await mexeEquipe($, e.subagentType, -1, '')
+    if (ehDaEquipe(e.subagentType)) await mexeEquipe($, nomeDoAgente(e.subagentType), -1, '')
     return next(e)
   })
 
@@ -2170,7 +1972,6 @@ export const register: Register = on => {
     // Sem filtros nas duas abas: no editor cada filtro é recalculado em todo quadro.
     const source = cenaEquipe ? '' : leve(arsenal ? arsenal.source : topology(o, now))
     const altura = arsenal ? arsenal.height : H
-    const vozLigada = Boolean(await $.store.get(VOZ))
     const tempo = linhaDoTempoSvg(o.timeline, now, width, 8, o.isWorking)
     const painelClaude = (
       <Box flexDirection="column" gap={1}>
@@ -2208,15 +2009,6 @@ export const register: Register = on => {
               onPress={() => update($, view, () => 'agentes' as View)}
             />
           </Box>
-          <Button
-            key="voz"
-            label={vozLigada ? '🔊 Voz ligada' : '🔇 Voz desligada'}
-            variant={vozLigada ? 'primary' : 'secondary'}
-            onPress={async () => {
-              await $.store.set(VOZ, !vozLigada)
-              if (vozLigada) pararDeFalar()
-            }}
-          />
         </Box>
         {cenaEquipe ? (
           <Box key="equipe" flexDirection="column">

@@ -23,9 +23,18 @@ export const AREAS: { id: Area; titulo: string; nome: string; cor: string; agent
   { id: 'seguranca', titulo: 'Segurança', nome: 'Sentinela', cor: '#2b2f36', agente: 'unidps-seguranca' },
 ]
 
+/**
+ * O nome do agente sem o prefixo do plugin: os agentes que vêm dentro do plugin
+ * chegam como `escritorio:unidps-backend`; os de ~/.claude/agents, sem prefixo.
+ */
+export function nomeDoAgente(tipo: string): string {
+  return tipo.startsWith('escritorio:') ? tipo.slice('escritorio:'.length) : tipo
+}
+
 /** Os agentes da equipe que este painel conhece (o curador não aparece no desenho). */
 export function ehDaEquipe(tipo: string): boolean {
-  return tipo === 'unidps' || tipo.startsWith('unidps-')
+  const nome = nomeDoAgente(tipo)
+  return nome === 'unidps' || nome.startsWith('unidps-')
 }
 
 type Ponto = [number, number]

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { classificar } from './register'
-import { LIMITE_SVG, agentesSvg, ehDaEquipe } from './agentes'
+import { LIMITE_SVG, agentesSvg, ehDaEquipe, nomeDoAgente } from './agentes'
 
 const PANE = {
   plugin: 'escritorio',
@@ -164,102 +164,28 @@ test('enquanto edita um arquivo, linhas de código sobem da mesa de edição e p
   await depois.unmount()
 })
 
-test('voz: só lê a resposta quando está ligada, e lê sem código, links e caminhos', async ($, on) => {
+test('sem voz: a resposta não abre processo nem fala', async ($, on) => {
   const memoria = base(on)
-  const falado: string[] = []
+  let processos = 0
+  let falas = 0
   on('turn.complete', (_, e) => ({ text: e.answer }))
-  on('audio.speak', (_, e) => {
-    falado.push(e.text)
+  on('audio.speak', () => {
+    falas++
     return { value: { via: 'system' as const } }
   })
-  on('session.info', () => ({ value: { platform: 'macos' } as any }))
-
-  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
-  const resposta =
-    '**Pronto!** Veja `F:/g2-chat/faq.txt` e https://exemplo.com\n\n```js\nconst x = 1\n```\nTudo certo.'
-
-  await $.turn.complete({ turnId: 't1', answer: resposta, durationMs: 1, isAborted: false, reason: 'answer' })
-  await folga()
-  expect(falado.length).toBe(0)
-
-  memoria.set('voz', true)
-  await $.turn.complete({ turnId: 't2', answer: resposta, durationMs: 1, isAborted: false, reason: 'answer' })
-  await folga()
-  expect(falado.length).toBe(1)
-  expect(falado[0]).toContain('Pronto!')
-  expect(falado[0]).toContain('Tudo certo.')
-  expect(falado[0]).not.toContain('const x')
-  expect(falado[0]).not.toContain('https')
-  expect(falado[0]).not.toContain('g2-chat')
-  expect(falado[0]).not.toContain('**')
-})
-
-test('voz no Windows: fala com a Francisca pelo Python, com o texto pelo stdin', async ($, on) => {
-  const memoria = base(on)
-  const pedidos: any[] = []
-  on('turn.complete', (_, e) => ({ text: e.answer }))
   on('session.info', () => ({ value: { platform: 'windows' } as any }))
-  on('process.spawn', async function* (_, e) {
-    pedidos.push(e)
+  on('process.spawn', async function* () {
+    processos++
     return { value: { code: 0, signal: null } } as any
   })
 
   await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  // Quem tinha a voz ligada numa versão antiga continua sem fala.
   memoria.set('voz', true)
-  await $.turn.complete({ turnId: 't1', answer: '**Oi!** Tudo certo.', durationMs: 1, isAborted: false, reason: 'answer' })
+  await $.turn.complete({ turnId: 't1', answer: 'Pronto, terminei.', durationMs: 1, isAborted: false, reason: 'answer' })
   await folga()
-  expect(pedidos.length).toBe(1)
-  expect(pedidos[0].argv[0]).toBe('python')
-  expect(pedidos[0].argv.join(' ')).toContain('pt-BR-FranciscaNeural')
-  expect(pedidos[0].input).toContain('Tudo certo.')
-  expect(pedidos[0].input).not.toContain('**')
-})
-
-test('voz no Windows: sem internet, cai no leitor do Windows', async ($, on) => {
-  const memoria = base(on)
-  const pedidos: any[] = []
-  on('turn.complete', (_, e) => ({ text: e.answer }))
-  on('session.info', () => ({ value: { platform: 'windows' } as any }))
-  on('process.spawn', async function* (_, e) {
-    pedidos.push(e)
-    // O Python (edge-tts) falha como falharia sem rede; o leitor do Windows funciona.
-    if (e.argv[0] === 'python') {
-      yield { stream: 'stderr', text: 'aiohttp.client_exceptions.ClientConnectorError: Cannot connect to host\n' } as any
-      return { value: { code: 1, signal: null } } as any
-    }
-    return { value: { code: 0, signal: null } } as any
-  })
-
-  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
-  memoria.set('voz', true)
-  await $.turn.complete({ turnId: 't1', answer: 'Tudo certo.', durationMs: 1, isAborted: false, reason: 'answer' })
-  await folga()
-  expect(pedidos.map(p => p.argv[0])).toEqual(['python', 'powershell.exe'])
-  expect(pedidos[1].input).toContain('Tudo certo.')
-})
-
-test('voz no Windows: se o python e o py não abrem, fala pelo py chamado via cmd', async ($, on) => {
-  const memoria = base(on)
-  const pedidos: any[] = []
-  on('turn.complete', (_, e) => ({ text: e.answer }))
-  on('session.info', () => ({ value: { platform: 'windows' } as any }))
-  on('process.spawn', async function* (_, e) {
-    pedidos.push(e)
-    if (e.argv[0] === 'python') {
-      yield { stream: 'stderr', text: "ModuleNotFoundError: No module named 'edge_tts'\n" } as any
-      return { value: { code: 1, signal: null } } as any
-    }
-    if (e.argv[0] === 'py') throw new Error('spawn py ENOENT')
-    return { value: { code: 0, signal: null } } as any
-  })
-
-  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
-  memoria.set('voz', true)
-  await $.turn.complete({ turnId: 't1', answer: 'Tudo certo.', durationMs: 1, isAborted: false, reason: 'answer' })
-  await folga()
-  expect(pedidos.map(p => p.argv[0])).toEqual(['python', 'py', 'cmd.exe'])
-  expect(pedidos[2].argv.join(' ')).toContain('base64')
-  expect(pedidos[2].input).toContain('Tudo certo.')
+  expect(processos).toBe(0)
+  expect(falas).toBe(0)
 })
 
 test('aba Skills: o cérebro mostra a skill rodando e a lista diz de onde cada uma vem', async ($, on) => {
@@ -274,7 +200,7 @@ test('aba Skills: o cérebro mostra a skill rodando e a lista diz de onde cada u
   expect(await fonte()).toContain('SKILLS')
   expect(await fonte()).toContain('MCPs')
 
-  await $.turn.start({ turnId: 't1' })
+  await $.turn.start({ turnId: 't1', text: '' } as never)
   await $.skill.prompt({ skill: 'frontend-design', text: 'x', frontmatter: {}, source: 'projectSettings' })
   await $.skill.prompt({ skill: 'commit', text: 'x', frontmatter: {}, source: 'plugin', pluginName: 'git-tools' })
   await folga()
@@ -392,48 +318,6 @@ test('roteador: troca o modelo do turno principal e, com conversa grande, só ba
   expect(pedidos.at(-1)).toEqual({ model: 'claude-opus-5-5', effort: 'high', agentId: undefined })
 })
 
-test('voz: um turno automático logo depois da resposta não corta a fala; mensagem nova do usuário corta', async ($, on) => {
-  const memoria = base(on)
-  let cortadas = 0
-  let terminadas = 0
-  on('turn.complete', (_, e) => ({ text: e.answer }))
-  on('prompt.submit', (_, e) => ({ text: e.text }) as any)
-  on('ui.log', () => ({ value: undefined }) as any)
-  on('session.info', () => ({ value: { platform: 'windows' } as any }))
-  on('process.spawn', async function* () {
-    try {
-      // Fala em pedaços, como o processo de verdade: entre um e outro dá pra cortar.
-      for (let i = 0; i < 3; i++) {
-        await new Promise<void>(r => setTimeout(r, 50))
-        yield { stream: 'stdout', text: '.' } as any
-      }
-      terminadas++
-      return { value: { code: 0, signal: null } } as any
-    } finally {
-      if (terminadas === 0) cortadas++
-    }
-  })
-
-  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
-  memoria.set('voz', true)
-  await $.turn.complete({ turnId: 't1', answer: 'Pronto, terminei.', durationMs: 1, isAborted: false, reason: 'answer' })
-  await folga()
-  // Outro plugin abre um turno automático na hora.
-  await $.turn.start({ turnId: 't2', text: '' } as never)
-  await new Promise<void>(r => setTimeout(r, 250))
-  expect(terminadas).toBe(1)
-  expect(cortadas).toBe(0)
-
-  // Agora o usuário manda mensagem no meio da fala: corta.
-  terminadas = 0
-  await $.turn.complete({ turnId: 't3', answer: 'Outra resposta.', durationMs: 1, isAborted: false, reason: 'answer' })
-  await folga()
-  await $.prompt.submit({ text: 'para' } as any)
-  await new Promise<void>(r => setTimeout(r, 250))
-  expect(terminadas).toBe(0)
-  expect(cortadas).toBe(1)
-})
-
 test('aba Agentes: desenha a equipe unidps e acende só quem está trabalhando', async ($, on) => {
   base(on)
   await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
@@ -456,4 +340,30 @@ test('aba Agentes: desenha a equipe unidps e acende só quem está trabalhando',
   expect(um.partes.map(p => p.source).join('').match(/● trabalhando/g)?.length).toBe(1)
   expect(ehDaEquipe('unidps-devops-testador')).toBe(true)
   expect(ehDaEquipe('Explore')).toBe(false)
+})
+
+test('aba Agentes: os agentes que vêm no plugin (escritorio:unidps-*) acendem o mesmo quadro', async ($, on) => {
+  base(on)
+  on('agent.spawn', () => ({ model: 'claude-opus-5-5' }) as any)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  expect(nomeDoAgente('escritorio:unidps-backend')).toBe('unidps-backend')
+  expect(nomeDoAgente('unidps')).toBe('unidps')
+  expect(ehDaEquipe('escritorio:unidps')).toBe(true)
+  expect(ehDaEquipe('escritorio:outro')).toBe(false)
+
+  await $.agent.spawn({
+    tool_use_id: 'a1',
+    prompt: 'faz',
+    description: 'revisar a rota',
+    subagentType: 'escritorio:unidps-backend',
+    provider: 'plugin',
+    parentModel: 'claude-opus-5-5',
+    background: true,
+    fork: false,
+  } as any)
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
+  await ui.press({ key: 'v-agentes' })
+  const svg = ((await ui.find({ type: 'Svg' })) as { props?: { alt?: string } } | undefined)?.props
+  expect(svg?.alt ?? '').toContain('Trabalhando agora: unidps-backend')
+  await ui.unmount()
 })
