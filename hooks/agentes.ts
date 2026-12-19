@@ -1,26 +1,37 @@
-// Aba Agentes: a equipe unidps no organograma do dono (18-19/12/2026).
-// As cenas são as ilustrações que o dono gerou (robôs com máscara de tartaruga
-// ninja), embutidas em arte.ts. Por cima vai o "ao vivo": quem está rodando agora
-// (agent.spawn → agent.report) acende o quadro, ganha balão de fala e brilho no chão.
+// Aba Agentes: a equipe unidps desenhada no mesmo traço das abas Claude e Skills
+// (19/12/2026). Fundo escuro, linhas finas: o líder é o nó do meio, os seis
+// especialistas ficam em volta dele, ligados por linhas como o cérebro aos nós, e
+// cada especialista tem dois nós pequenos (revisor e testador). Quem está rodando
+// (agent.spawn → agent.report) acende: nó com brilho, anel correndo e uma luz que
+// desce pela linha desde o líder. Parado, o traço fica apagado.
+//
+// Tudo é SVG vetorial, sem imagem embutida: o desenho inteiro tem poucos KB, bem
+// abaixo do limite de 131072 caracteres que o painel aceita por Svg.
 
 import type { Equipe } from '../types'
-import { ARTE } from './arte'
 
 export const AW = 760
-export const AH = 1450
+export const AH = 676
 
-const TINTA = '#1e2633'
+const FUNDO_A = '#151a19'
+const FUNDO_B = '#0d1110'
+const NO = '#0f1312'
+const APAGADO = '#2a3531'
+const TEXTO = '#cfd8d4'
+const DIM = '#6f7a76'
+const FONTE = 'Segoe UI, sans-serif'
 
 type Area = 'lider' | 'frontend' | 'backend' | 'banco' | 'devops' | 'qa' | 'seguranca'
 
-export const AREAS: { id: Area; titulo: string; nome: string; cor: string; agente: string }[] = [
-  { id: 'lider', titulo: 'Líder', nome: '', cor: '#d9a323', agente: 'unidps' },
-  { id: 'frontend', titulo: 'Front End', nome: 'Michelangelo', cor: '#f28c28', agente: 'unidps-frontend' },
-  { id: 'backend', titulo: 'Back End', nome: 'Leonardo', cor: '#2f6fd6', agente: 'unidps-backend' },
-  { id: 'banco', titulo: 'Banco de Dados', nome: 'Donatello', cor: '#7b4fc9', agente: 'unidps-banco' },
-  { id: 'devops', titulo: 'DevOps', nome: 'Rafael', cor: '#d63a3a', agente: 'unidps-devops' },
-  { id: 'qa', titulo: 'QA', nome: 'Qualidade', cor: '#3f9b3a', agente: 'unidps-qa' },
-  { id: 'seguranca', titulo: 'Segurança', nome: 'Sentinela', cor: '#2b2f36', agente: 'unidps-seguranca' },
+/** As áreas da equipe, com uma cor discreta cada uma (a paleta do resto do painel). */
+export const AREAS: { id: Area; titulo: string; cor: string; agente: string }[] = [
+  { id: 'lider', titulo: 'Líder', cor: '#e6c07b', agente: 'unidps' },
+  { id: 'frontend', titulo: 'Front-end', cor: '#e8a87c', agente: 'unidps-frontend' },
+  { id: 'backend', titulo: 'Back-end', cor: '#7fb3d9', agente: 'unidps-backend' },
+  { id: 'banco', titulo: 'Banco de dados', cor: '#b49ad8', agente: 'unidps-banco' },
+  { id: 'devops', titulo: 'DevOps', cor: '#e07a7a', agente: 'unidps-devops' },
+  { id: 'qa', titulo: 'QA', cor: '#7fd1b9', agente: 'unidps-qa' },
+  { id: 'seguranca', titulo: 'Segurança', cor: '#9fb0ba', agente: 'unidps-seguranca' },
 ]
 
 /**
@@ -37,160 +48,188 @@ export function ehDaEquipe(tipo: string): boolean {
   return nome === 'unidps' || nome.startsWith('unidps-')
 }
 
-type Ponto = [number, number]
-/** Onde está cada robô na ilustração original (1024 px): topo da cabeça (balão) e pés (brilho e rótulo). */
-type Robo = { agente: string; cabeca: Ponto; pes: Ponto; papel?: 'revisor' | 'testador' }
-
-const ROBOS: Record<Area, Robo[]> = {
-  lider: [{ agente: 'unidps', cabeca: [585, 190], pes: [450, 720] }],
-  frontend: [
-    { agente: 'unidps-frontend', cabeca: [640, 300], pes: [540, 780] },
-    { agente: 'unidps-frontend-revisor', cabeca: [335, 615], pes: [330, 826], papel: 'revisor' },
-    { agente: 'unidps-frontend-testador', cabeca: [810, 590], pes: [815, 800], papel: 'testador' },
-  ],
-  backend: [
-    { agente: 'unidps-backend', cabeca: [315, 335], pes: [330, 770] },
-    { agente: 'unidps-backend-revisor', cabeca: [610, 555], pes: [620, 880], papel: 'revisor' },
-    { agente: 'unidps-backend-testador', cabeca: [845, 530], pes: [840, 830], papel: 'testador' },
-  ],
-  banco: [
-    { agente: 'unidps-banco', cabeca: [520, 255], pes: [440, 765] },
-    { agente: 'unidps-banco-revisor', cabeca: [175, 505], pes: [195, 788], papel: 'revisor' },
-    { agente: 'unidps-banco-testador', cabeca: [855, 525], pes: [850, 800], papel: 'testador' },
-  ],
-  devops: [
-    { agente: 'unidps-devops', cabeca: [600, 285], pes: [530, 850] },
-    { agente: 'unidps-devops-revisor', cabeca: [220, 570], pes: [230, 828], papel: 'revisor' },
-    { agente: 'unidps-devops-testador', cabeca: [850, 585], pes: [862, 804], papel: 'testador' },
-  ],
-  qa: [
-    { agente: 'unidps-qa', cabeca: [610, 262], pes: [450, 805] },
-    { agente: 'unidps-qa-revisor', cabeca: [150, 495], pes: [150, 742], papel: 'revisor' },
-    { agente: 'unidps-qa-testador', cabeca: [870, 500], pes: [875, 738], papel: 'testador' },
-  ],
-  seguranca: [
-    { agente: 'unidps-seguranca', cabeca: [610, 240], pes: [520, 822] },
-    { agente: 'unidps-seguranca-revisor', cabeca: [250, 565], pes: [250, 770], papel: 'revisor' },
-    { agente: 'unidps-seguranca-testador', cabeca: [810, 530], pes: [815, 778], papel: 'testador' },
-  ],
+/** A área de um agente (pelo nome, com ou sem prefixo) e o papel dele nela. */
+export function areaDoAgente(nome: string): { titulo: string; papel: string } | null {
+  const n = nomeDoAgente(nome)
+  if (n === 'unidps') return { titulo: 'Líder', papel: '' }
+  const a = AREAS.find(x => x.id !== 'lider' && (n === x.agente || n.startsWith(`${x.agente}-`)))
+  if (!a) return null
+  return { titulo: a.titulo, papel: n === a.agente ? '' : n.slice(a.agente.length + 1) }
 }
 
-// Posição de cada quadro no desenho e a largura da ilustração dentro dele.
-const QUADROS: Record<Area, { x: number; y: number; w: number; h: number; imgW: number }> = {
-  lider: { x: 230, y: 38, w: 300, h: 280, imgW: 196 },
-  frontend: { x: 21, y: 370, w: 350, h: 336, imgW: 330 },
-  backend: { x: 389, y: 370, w: 350, h: 336, imgW: 330 },
-  banco: { x: 21, y: 754, w: 350, h: 316, imgW: 330 },
-  devops: { x: 389, y: 754, w: 350, h: 316, imgW: 330 },
-  qa: { x: 21, y: 1118, w: 350, h: 316, imgW: 330 },
-  seguranca: { x: 389, y: 1118, w: 350, h: 316, imgW: 330 },
+// ── Ícones em traço fino, centrados em 0,0, uns 28 px de lado ──────────────
+
+function hub(): string {
+  let s = '<circle r="5"/>'
+  for (const g of [0, 60, 120, 180, 240, 300]) {
+    const c = Math.cos((g * Math.PI) / 180)
+    const n = Math.sin((g * Math.PI) / 180)
+    s += `<path d="M${(5 * c).toFixed(1)} ${(5 * n).toFixed(1)} L${(12 * c).toFixed(1)} ${(12 * n).toFixed(1)}"/><circle cx="${(15 * c).toFixed(1)}" cy="${(15 * n).toFixed(1)}" r="3"/>`
+  }
+  return s
 }
 
-function balao(x: number, y: number, cor: string): string {
-  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g><animateTransform attributeName="transform" type="translate" values="0 0;0 -3;0 0" dur="1.2s" repeatCount="indefinite"/>
-    <rect x="-17" y="-24" width="34" height="19" rx="9.5" fill="#fff" stroke="${TINTA}" stroke-width="1.8"/><path d="M-5 -5.5 l-3 7 l9 -7" fill="#fff" stroke="${TINTA}" stroke-width="1.8" stroke-linejoin="round"/>
-    ${[0, 1, 2].map(i => `<circle cx="${-8 + i * 8}" cy="-14.5" r="2.4" fill="${cor}"><animate attributeName="opacity" values="0.2;1;0.2" dur="1s" begin="${(i * 0.25).toFixed(2)}s" repeatCount="indefinite"/></circle>`).join('')}</g></g>`
+const ICONES: Record<Area, string> = {
+  lider: hub(),
+  // janela de navegador
+  frontend:
+    '<rect x="-14" y="-11" width="28" height="22" rx="3"/><path d="M-14 -5 H14"/><path d="M-5 0 L-9 4 L-5 8 M5 0 L9 4 L5 8"/><circle cx="-10" cy="-8" r="0.9"/><circle cx="-7" cy="-8" r="0.9"/>',
+  // servidor
+  backend:
+    '<rect x="-13" y="-12" width="26" height="10" rx="2"/><rect x="-13" y="2" width="26" height="10" rx="2"/><circle cx="-8" cy="-7" r="1.3"/><circle cx="-8" cy="7" r="1.3"/><path d="M-2 -7 H8 M-2 7 H8"/>',
+  // cilindro
+  banco:
+    '<ellipse cx="0" cy="-9" rx="12" ry="4"/><path d="M-12 -9 V9 A12 4 0 0 0 12 9 V-9"/><path d="M-12 0 A12 4 0 0 0 12 0"/>',
+  // contêiner
+  devops: '<rect x="-14" y="-9" width="28" height="18" rx="1.5"/><path d="M-7 -9 V9 M0 -9 V9 M7 -9 V9"/><path d="M-14 -12 H14"/>',
+  // lupa com check
+  qa: '<circle cx="-3" cy="-3" r="9"/><path d="M3.5 3.5 L11 11"/><path d="M-7 -3 L-4 0 L1 -6"/>',
+  // escudo
+  seguranca: '<path d="M0 -13 L11 -9 V-1 C11 6 6 10 0 13 C-6 10 -11 6 -11 -1 V-9 Z"/><path d="M-4.5 0 L-1 3.5 L5 -3"/>',
 }
 
-function quadro(id: Area, equipe: Equipe): string {
-  const a = AREAS.find(x => x.id === id)!
-  const q = QUADROS[id]
-  const arte = ARTE[id]
-  const imgH = (q.imgW * arte.h) / arte.w
-  const ix = (q.w - q.imgW) / 2
-  const iy = q.h - imgH - 6
-  // Da imagem original (1024 px) pro quadro.
-  const f = arte.k * (q.imgW / arte.w)
-  const pt = ([px, py]: Ponto): Ponto => [ix + (px - arte.ox) * f, iy + (py - arte.oy) * f]
+// revisor: olho · testador: frasco
+const ICONE_PAPEL: Record<'revisor' | 'testador', string> = {
+  revisor: '<path d="M-7 0 Q0 -5.5 7 0 Q0 5.5 -7 0 Z"/><circle r="1.8"/>',
+  testador: '<path d="M-2.5 -6.5 V-2 L-6 5.5 H6 L2.5 -2 V-6.5 M-3.5 -6.5 H3.5"/>',
+}
 
-  const roda = (n: string) => (equipe.porAgente[n]?.rodando ?? 0) > 0
-  const membros = Object.entries(equipe.porAgente).filter(([n]) => (id === 'lider' ? n === a.agente : n === a.agente || n.startsWith(`${a.agente}-`)))
-  const ativo = membros.some(([, v]) => v.rodando > 0)
-  const vezes = membros.reduce((s, [, v]) => s + v.vezes, 0)
+// ── Posições: o líder no centro, os especialistas num anel em volta ───────
 
-  // Trabalhando: halo borrado que pulsa + uma luz que corre pela borda.
-  const per = 2 * (q.w + q.h)
-  const brilhoQuadro = ativo
-    ? `<rect x="-4" y="-4" width="${q.w + 8}" height="${q.h + 8}" rx="15" fill="none" stroke="${a.cor}" stroke-width="16" filter="url(#luz)"><animate attributeName="opacity" values="0.35;1;0.35" dur="1.2s" repeatCount="indefinite"/></rect>`
+const CX = AW / 2
+const CY = 338
+const RAIO = 232
+const R_LIDER = 46
+const R_ESP = 31
+const R_AJ = 13
+const AFASTA = 74
+
+const ANGULO: Record<Exclude<Area, 'lider'>, number> = {
+  frontend: -150,
+  backend: -90,
+  banco: -30,
+  devops: 150,
+  qa: 90,
+  seguranca: 30,
+}
+
+const f1 = (n: number) => n.toFixed(1)
+type Pt = [number, number]
+
+function ponto(angulo: number, raio: number): Pt {
+  const r = (angulo * Math.PI) / 180
+  return [CX + raio * Math.cos(r), CY + raio * Math.sin(r)]
+}
+
+/** Linha de a até b; acesa, ganha a cor, um tracejado andando e uma luz que corre. */
+function linha(a: Pt, b: Pt, cor: string, acesa: boolean, dur: number): string {
+  const d = `M${f1(a[0])} ${f1(a[1])} L${f1(b[0])} ${f1(b[1])}`
+  if (!acesa) return `<path d="${d}" stroke="${APAGADO}" stroke-width="1" fill="none"/>`
+  return `<path d="${d}" stroke="${cor}" stroke-width="1.3" stroke-opacity="0.5" fill="none"/>
+  <path d="${d}" stroke="${cor}" stroke-width="1.6" fill="none" stroke-dasharray="5 9"><animate attributeName="stroke-dashoffset" values="14;0" dur="0.7s" repeatCount="indefinite"/></path>
+  <circle r="3.2" fill="${cor}" filter="url(#brilho)"><animateMotion dur="${dur}s" repeatCount="indefinite" path="${d}"/></circle>`
+}
+
+/** Um nó: círculo com o ícone; aceso, ganha halo pulsando e um anel de luz correndo. */
+function no(x: number, y: number, r: number, cor: string, icone: string, aceso: boolean, escala = 1): string {
+  const per = 2 * Math.PI * (r + 5)
+  const halo = aceso
+    ? `<circle r="${r + 7}" fill="${cor}" opacity="0.18" filter="url(#luz)"><animate attributeName="opacity" values="0.08;0.32;0.08" dur="1.2s" repeatCount="indefinite"/></circle>
+    <circle r="${r + 5}" fill="none" stroke="${cor}" stroke-width="2" stroke-linecap="round" stroke-dasharray="${f1(per * 0.22)} ${f1(per * 0.78)}"><animate attributeName="stroke-dashoffset" values="0;-${f1(per)}" dur="1.8s" repeatCount="indefinite"/></circle>`
     : ''
-  const luzCorrendo = ativo
-    ? `<rect x="0" y="0" width="${q.w}" height="${q.h}" rx="12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="90 ${per - 90}" opacity="0.9"><animate attributeName="stroke-dashoffset" values="0;-${per}" dur="2.4s" repeatCount="indefinite"/></rect><rect x="0" y="0" width="${q.w}" height="${q.h}" rx="12" fill="none" stroke="${a.cor}" stroke-width="5"><animate attributeName="stroke-width" values="4;7;4" dur="1.2s" repeatCount="indefinite"/></rect>`
-    : ''
-  const vivo = ROBOS[id].map(r => {
-    const [hx, hy] = pt(r.cabeca)
-    const [fx, fy] = pt(r.pes)
-    const on = roda(r.agente)
-    const chao = on
-      ? `<ellipse cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" rx="${r.papel ? 22 : 34}" ry="${r.papel ? 6 : 9}" fill="${a.cor}" opacity="0.35"><animate attributeName="opacity" values="0.15;0.5;0.15" dur="1.2s" repeatCount="indefinite"/></ellipse>`
-      : ''
-    const rotulo = r.papel
-      ? `<g transform="translate(${fx.toFixed(1)} ${(fy + 13).toFixed(1)})"><rect x="-23" y="-8" width="46" height="15" rx="7.5" fill="${on ? a.cor : '#ffffff'}" stroke="${on ? a.cor : '#c9cfd6'}" stroke-width="1" opacity="${on ? 1 : 0.9}"/><text y="3.4" text-anchor="middle" font-size="9.5" font-weight="${on ? 700 : 500}" font-family="Segoe UI, sans-serif" fill="${on ? '#fff' : '#5b6573'}">${r.papel}</text></g>`
-      : ''
-    return { atras: chao, frente: `${rotulo}${on ? balao(hx, hy, a.cor) : ''}` }
-  })
-  // Todos se mexem: balanço leve parado, mais rápido e maior trabalhando. Cada quadro
-  // começa numa fase diferente pra não andarem juntos.
-  const fase = (AREAS.findIndex(x => x.id === id) * 0.37).toFixed(2)
-  const cx = (ix + q.imgW / 2).toFixed(1)
-  const cy = (iy + imgH).toFixed(1)
-  const sobe = ativo ? -7 : -3.5
-  const gira = ativo ? 2.5 : 1.2
-  const dur = ativo ? 0.9 : 3.2
-  const respira = `<animateTransform attributeName="transform" type="translate" values="0 0;0 ${sobe};0 0" dur="${dur}s" begin="-${fase}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="rotate" values="-${gira} ${cx} ${cy};${gira} ${cx} ${cy};-${gira} ${cx} ${cy}" dur="${(dur * 2).toFixed(1)}s" begin="-${fase}s" repeatCount="indefinite" additive="sum"/>`
-
-  const lw = a.nome ? 154 : 112
-  const titulo = a.nome
-    ? `<text x="${q.w / 2}" y="-7" text-anchor="middle" font-size="12.5" font-family="Segoe UI, sans-serif" fill="${TINTA}">${a.titulo}</text><text x="${q.w / 2}" y="9" text-anchor="middle" font-size="13" font-family="Segoe UI, sans-serif" font-weight="700" fill="${a.cor}">${a.nome}</text>`
-    : `<text x="${q.w / 2}" y="6" text-anchor="middle" font-size="19" font-family="Segoe UI, sans-serif" font-weight="700" fill="${TINTA}">${a.titulo}</text>`
-  const estado = ativo
-    ? `<text x="${q.w - 12}" y="34" text-anchor="end" font-size="10.5" font-weight="700" font-family="Segoe UI, sans-serif" fill="${a.cor}">● trabalhando<animate attributeName="opacity" values="1;0.4;1" dur="1s" repeatCount="indefinite"/></text>`
-    : `<text x="${q.w - 12}" y="34" text-anchor="end" font-size="10" font-family="Segoe UI, sans-serif" fill="#8a929c">○ esperando${vezes ? ` · ${vezes}×` : ''}</text>`
-
-  return `<g transform="translate(${q.x} ${q.y})">${brilhoQuadro}
-  <rect x="0" y="0" width="${q.w}" height="${q.h}" rx="12" fill="${arte.fundo}" stroke="${ativo ? a.cor : TINTA}" stroke-width="3.5"/>${luzCorrendo}
-  ${vivo.map(v => v.atras).join('')}
-  <g>${respira}<image href="${arte.data}" x="${ix}" y="${iy.toFixed(1)}" width="${q.imgW}" height="${imgH.toFixed(1)}" preserveAspectRatio="xMidYMid meet"/></g>
-  ${vivo.map(v => v.frente).join('')}
-  <rect x="${(q.w - lw) / 2}" y="-24" width="${lw}" height="${a.nome ? 40 : 38}" rx="3" fill="#fff" stroke="${TINTA}" stroke-width="3.2"/>${titulo}
-  ${estado}</g>`
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${halo}
+    <circle r="${r}" fill="${NO}" stroke="${cor}" stroke-width="${aceso ? 1.8 : 1}" stroke-opacity="${aceso ? 1 : 0.4}"${aceso ? ' filter="url(#brilho)"' : ''}/>
+    <g transform="scale(${escala})" fill="none" stroke="${cor}" stroke-width="${f1(1.5 / escala)}" stroke-linecap="round" stroke-linejoin="round" opacity="${aceso ? 1 : 0.45}">${icone}</g>
+  </g>`
 }
 
-/**
- * Faixas do desenho: o painel recusa um Svg com mais de 131072 caracteres e cada
- * ilustração embutida tem uns 40-60 mil. Então a aba sai em 4 Svgs empilhados, um
- * por andar do organograma, cada um com o recorte (viewBox) do seu andar.
- */
-const FAIXAS: { y0: number; y1: number; areas: Area[] }[] = [
-  { y0: 0, y1: 342, areas: ['lider'] },
-  { y0: 342, y1: 720, areas: ['frontend', 'backend'] },
-  { y0: 720, y1: 1085, areas: ['banco', 'devops'] },
-  { y0: 1085, y1: AH, areas: ['qa', 'seguranca'] },
-]
+const PISCA = '<animate attributeName="opacity" values="1;0.4;1" dur="1s" repeatCount="indefinite"/>'
+
+function texto(x: number, y: number, s: string, tam: number, cor: string, peso = 400, extra = ''): string {
+  return `<text x="${f1(x)}" y="${f1(y)}" text-anchor="middle" font-size="${tam}" font-weight="${peso}" fill="${cor}" font-family="${FONTE}">${s}${extra}</text>`
+}
+
+function estado(x: number, y: number, ativo: boolean, cor: string, vezes: number): string {
+  return ativo ? texto(x, y, '● trabalhando', 9.5, cor, 700, PISCA) : texto(x, y, `○ esperando${vezes ? ` · ${vezes}×` : ''}`, 9.5, DIM)
+}
 
 /** Limite do painel para o texto de um Svg. */
 export const LIMITE_SVG = 131072
 
 export function agentesSvg(equipe: Equipe): { partes: { source: string; height: number }[]; height: number; alt: string } {
-  const c = (id: Area) => QUADROS[id].x + QUADROS[id].w / 2
-  const fimLider = QUADROS.lider.y + QUADROS.lider.h
-  const fimLinha1 = QUADROS.frontend.y + QUADROS.frontend.h
-  const fimLinha2 = QUADROS.banco.y + QUADROS.banco.h
-  const barra = fimLider + 22
-  const linhas = `<path d="M${c('lider')} ${fimLider} V${barra} M${c('frontend')} ${barra} H${c('backend')} M${c('frontend')} ${barra} V${QUADROS.frontend.y} M${c('backend')} ${barra} V${QUADROS.backend.y} M${c('banco')} ${fimLinha1} V${QUADROS.banco.y} M${c('devops')} ${fimLinha1} V${QUADROS.devops.y} M${c('qa')} ${fimLinha2} V${QUADROS.qa.y} M${c('seguranca')} ${fimLinha2} V${QUADROS.seguranca.y}" stroke="${TINTA}" stroke-width="4" fill="none"/>`
-  const partes = FAIXAS.map(f => {
-    const h = f.y1 - f.y0
-    const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${f.y0} ${AW} ${h}">
-  <defs><filter id="luz" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter><pattern id="grade" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#c9d2dc" stroke-width="0.8"/></pattern></defs>
-  <rect y="${f.y0}" width="${AW}" height="${h}" fill="#dfe5ec"/><rect y="${f.y0}" width="${AW}" height="${h}" fill="url(#grade)"/>
-  ${linhas}
-  ${f.areas.map(id => quadro(id, equipe)).join('\n  ')}
+  const pa = equipe.porAgente
+  const roda = (n: string) => (pa[n]?.rodando ?? 0) > 0
+  const vezes = (n: string) => pa[n]?.vezes ?? 0
+
+  const linhas: string[] = []
+  const nos: string[] = []
+
+  for (const a of AREAS) {
+    if (a.id === 'lider') continue
+    const ang = ANGULO[a.id]
+    const [x, y] = ponto(ang, RAIO)
+    const membros = [a.agente, `${a.agente}-revisor`, `${a.agente}-testador`]
+    const ativo = membros.some(roda)
+    const total = membros.reduce((s, m) => s + vezes(m), 0)
+
+    // Linha do líder até o especialista: acende quando alguém da área está rodando.
+    // No nó de cima a linha chega por baixo, onde fica o nome: para antes do texto.
+    const folga = Math.sin((ang * Math.PI) / 180) < -0.9 ? 40 : 4
+    linhas.push(linha(ponto(ang, R_LIDER + 4), ponto(ang, RAIO - R_ESP - folga), a.cor, ativo, 1.6))
+
+    // Revisor e testador: nós pequenos mais pra fora, um de cada lado.
+    for (const [papel, desvio] of [
+      ['revisor', -15],
+      ['testador', 15],
+    ] as const) {
+      const [hx, hy] = ponto(ang + desvio, RAIO + AFASTA)
+      const on = roda(`${a.agente}-${papel}`)
+      const dx = hx - x
+      const dy = hy - y
+      const dist = Math.hypot(dx, dy)
+      const de: Pt = [x + (dx * (R_ESP + 2)) / dist, y + (dy * (R_ESP + 2)) / dist]
+      const ate: Pt = [hx - (dx * (R_AJ + 2)) / dist, hy - (dy * (R_AJ + 2)) / dist]
+      linhas.push(linha(de, ate, a.cor, on, 1))
+      nos.push(no(hx, hy, R_AJ, a.cor, ICONE_PAPEL[papel], on))
+      // Ajudante acima do especialista: o nome vai em cima, longe da linha que chega por baixo.
+      const ly = hy < y ? hy - R_AJ - 6 : hy + R_AJ + 12
+      nos.push(texto(hx, ly, papel, 8.5, on ? a.cor : DIM, on ? 700 : 400))
+    }
+
+    nos.push(no(x, y, R_ESP, a.cor, ICONES[a.id], ativo))
+    nos.push(texto(x, y + R_ESP + 16, a.titulo, 12, ativo ? a.cor : TEXTO, 700))
+    nos.push(estado(x, y + R_ESP + 29, ativo, a.cor, total))
+  }
+
+  const lider = AREAS[0]!
+  const liderAtivo = roda(lider.agente)
+  const centro = `<circle cx="${CX}" cy="${CY}" r="${R_LIDER + 14}" fill="none" stroke="${lider.cor}" stroke-opacity="0.14" stroke-dasharray="2 5"/>
+  ${no(CX, CY, R_LIDER, lider.cor, ICONES.lider, liderAtivo, 1.35)}
+  ${texto(CX, CY + R_LIDER + 20, 'Líder', 14, liderAtivo ? lider.cor : TEXTO, 700)}
+  ${estado(CX, CY + R_LIDER + 34, liderAtivo, lider.cor, vezes(lider.agente))}`
+
+  const rodando = Object.entries(pa)
+    .filter(([, v]) => v.rodando > 0)
+    .map(([n]) => n)
+
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AW} ${AH}">
+  <defs>
+    <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${FUNDO_A}"/><stop offset="1" stop-color="${FUNDO_B}"/></linearGradient>
+    <pattern id="pontos" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.8" fill="#1e2724"/></pattern>
+    <filter id="brilho" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <filter id="luz" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="${AW}" height="${AH}" fill="url(#fundo)"/><rect width="${AW}" height="${AH}" fill="url(#pontos)"/>
+  <text x="18" y="26" font-size="10" letter-spacing="4" fill="#5fb3a1" font-family="${FONTE}">EQUIPE UNIDPS</text>
+  <text x="${AW - 18}" y="26" text-anchor="end" font-size="10" fill="${rodando.length ? '#7fd1b9' : DIM}" font-family="${FONTE}">${rodando.length ? `${rodando.length} trabalhando` : 'ninguém trabalhando'}</text>
+  ${linhas.join('\n  ')}
+  ${centro}
+  ${nos.join('\n  ')}
 </svg>`
-    return { source, height: h }
-  })
-  const rodando = Object.entries(equipe.porAgente).filter(([, v]) => v.rodando > 0).map(([n]) => n)
+
   return {
-    partes,
+    partes: [{ source, height: AH }],
     height: AH,
-    alt: `Equipe unidps: líder, Michelangelo (front-end), Leonardo (back-end), Donatello (banco de dados), Rafael (DevOps), QA e Segurança, cada um com revisor e testador. ${rodando.length ? `Trabalhando agora: ${rodando.join(', ')}.` : 'Ninguém trabalhando agora.'}`,
+    alt: `Equipe unidps: o líder no centro, ligado a front-end, back-end, banco de dados, DevOps, QA e segurança, cada um com revisor e testador. ${rodando.length ? `Trabalhando agora: ${rodando.join(', ')}.` : 'Ninguém trabalhando agora.'}`,
   }
 }

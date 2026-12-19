@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
 import type { Desk, Equipe, Item, Office, SkillUso, Skills, Spot, View } from '../types'
-import { AREAS, agentesSvg, ehDaEquipe, nomeDoAgente } from './agentes'
+import { agentesSvg, areaDoAgente, ehDaEquipe, nomeDoAgente } from './agentes'
 
 const PANE = 'escritorio'
 // Largura pedida pro painel ao abrir (em colunas). O engine limita a 45% da janela,
@@ -1945,8 +1945,8 @@ export const register: Register = on => {
         {Object.entries(eq.porAgente)
           .sort((x, y) => y[1].at - x[1].at)
           .map(([nome, v]) => {
-            const area = AREAS.find(a => nome === a.agente || nome.startsWith(`${a.agente}-`) && a.id !== 'lider')
-            const apelido = area?.nome ? `${area.nome}${nome === area.agente ? '' : ` · ${nome.split('-').pop()}`}` : 'Líder'
+            const area = areaDoAgente(nome)
+            const apelido = area ? `${area.titulo}${area.papel ? ` · ${area.papel}` : ''}` : nome
             return (
               <Text key={nome} maxLines={1}>
                 <Text color={v.rodando > 0 ? GREEN : undefined}>{v.rodando > 0 ? '▶' : '·'}</Text>
