@@ -72,17 +72,18 @@ function hub(): string {
 
 const ICONES: Record<Area, string> = {
   lider: hub(),
-  // janela de navegador
+  // monitor com cursor (a tela que o cliente vê e clica)
   frontend:
-    '<rect x="-14" y="-11" width="28" height="22" rx="3"/><path d="M-14 -5 H14"/><path d="M-5 0 L-9 4 L-5 8 M5 0 L9 4 L5 8"/><circle cx="-10" cy="-8" r="0.9"/><circle cx="-7" cy="-8" r="0.9"/>',
-  // servidor
+    '<rect x="-14" y="-12" width="28" height="18" rx="2"/><path d="M-4 12 H4 M0 6 V12"/><path d="M-10 -7 H0 M-10 -3 H-4"/><path d="M3 -6 L10 -2.5 L7 -1.3 L9.5 2.2 L7.7 3.4 L5.2 -0.1 L2.8 2.3 Z"/>',
+  // terminal com >_ (o que roda por trás)
   backend:
-    '<rect x="-13" y="-12" width="26" height="10" rx="2"/><rect x="-13" y="2" width="26" height="10" rx="2"/><circle cx="-8" cy="-7" r="1.3"/><circle cx="-8" cy="7" r="1.3"/><path d="M-2 -7 H8 M-2 7 H8"/>',
+    '<rect x="-14" y="-11" width="28" height="22" rx="3"/><path d="M-14 -5 H14"/><path d="M-8 -1 L-3 2.5 L-8 6"/><path d="M0 7 H7"/>',
   // cilindro
   banco:
     '<ellipse cx="0" cy="-9" rx="12" ry="4"/><path d="M-12 -9 V9 A12 4 0 0 0 12 9 V-9"/><path d="M-12 0 A12 4 0 0 0 12 0"/>',
-  // contêiner
-  devops: '<rect x="-14" y="-9" width="28" height="18" rx="1.5"/><path d="M-7 -9 V9 M0 -9 V9 M7 -9 V9"/><path d="M-14 -12 H14"/>',
+  // contêiner em perspectiva (caixa 3D)
+  devops:
+    '<path d="M-12 -6.5 L0 -11.5 L12 -6.5 V6.5 L0 11.5 L-12 6.5 Z"/><path d="M-12 -6.5 L0 -1.5 L12 -6.5 M0 -1.5 V11.5 M-7 -4 V8 M6.5 -4 V8"/>',
   // lupa com check
   qa: '<circle cx="-3" cy="-3" r="9"/><path d="M3.5 3.5 L11 11"/><path d="M-7 -3 L-4 0 L1 -6"/>',
   // escudo

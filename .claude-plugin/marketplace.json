@@ -5,7 +5,7 @@
     {
       "name": "escritorio",
       "source": "./",
-      "version": "0.21.1",
+      "version": "0.21.2",
       "description": "Painel ao vivo do Claude Code: escritório animado, linha do tempo, skills e MCPs, equipe de agentes unidps e roteador de modelo"
     }
   ]
