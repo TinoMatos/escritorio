@@ -1,5 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { classificar } from './register'
+import { agentesSvg, ehDaEquipe } from './agentes'
 
 const PANE = {
   plugin: 'escritorio',
@@ -431,4 +432,24 @@ test('voz: um turno automático logo depois da resposta não corta a fala; mensa
   await new Promise<void>(r => setTimeout(r, 250))
   expect(terminadas).toBe(0)
   expect(cortadas).toBe(1)
+})
+
+test('aba Agentes: desenha a equipe unidps e acende só quem está trabalhando', async ($, on) => {
+  base(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
+  await ui.press({ key: 'v-agentes' })
+  const svg = ((await ui.find({ type: 'Svg' })) as { props?: { source?: string; alt?: string } } | undefined)?.props
+  for (const nome of ['Líder', 'Michelangelo', 'Leonardo', 'Donatello', 'Rafael']) expect(svg?.source ?? '').toContain(nome)
+  expect(svg?.alt ?? '').toContain('Ninguém trabalhando agora')
+  expect((await ui.find({ type: 'Text', text: /ninguém chamado ainda/ }))).toBeDefined()
+  await ui.unmount()
+
+  // Quem está rodando acende (e ganha o "● trabalhando"); os outros ficam esperando.
+
+  const um = agentesSvg({ porAgente: { 'unidps-banco-revisor': { vezes: 1, rodando: 1, at: 0, tarefa: 'revisar' } } })
+  expect(um.alt).toContain('Trabalhando agora: unidps-banco-revisor')
+  expect(um.source.match(/● trabalhando/g)?.length).toBe(1)
+  expect(ehDaEquipe('unidps-devops-testador')).toBe(true)
+  expect(ehDaEquipe('Explore')).toBe(false)
 })

@@ -32,7 +32,12 @@ export type Office = {
 }
 
 /** 'escritorio' e 'omniroute' são abas antigas: quem as tinha guardadas cai na topologia. */
-export type View = 'topologia' | 'skills' | 'escritorio' | 'omniroute'
+export type View = 'topologia' | 'skills' | 'agentes' | 'escritorio' | 'omniroute'
+
+/** A equipe unidps (aba Agentes): quantas vezes cada agente foi chamado e quantos estão rodando agora. */
+export type Equipe = {
+  porAgente: Record<string, { vezes: number; rodando: number; at: number; tarefa: string }>
+}
 
 /** Uma skill que rodou nesta sessão. */
 export type SkillUso = {
@@ -56,6 +61,6 @@ export type Skills = {
 
 declare module 'claude-code' {
   interface PluginState {
-    escritorio: { office: Shaped<Office>; view: View; skills: Shaped<Skills>; aberto: string }
+    escritorio: { office: Shaped<Office>; view: View; skills: Shaped<Skills>; aberto: string; equipe: Shaped<Equipe> }
   }
 }

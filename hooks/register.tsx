@@ -1,7 +1,8 @@
 import { atom, read, update } from 'claude-code'
-import type { Register, RenderChildren } from 'claude-code'
+import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { Desk, Item, Office, SkillUso, Skills, Spot, View } from '../types'
+import type { Desk, Equipe, Item, Office, SkillUso, Skills, Spot, View } from '../types'
+import { AREAS, agentesSvg, ehDaEquipe } from './agentes'
 
 const PANE = 'escritorio'
 // Largura pedida pro painel ao abrir (em colunas). O engine limita a 45% da janela,
@@ -39,13 +40,33 @@ const skills = atom(
   { ativa: '', desde: 0, usos: [] } as Skills,
   { shape: 'skills-1' },
 )
+// Aba Agentes: quem da equipe unidps foi chamado e quem está rodando agora.
+const equipe = atom(
+  { plugin: 'escritorio', key: 'equipe' } as const,
+  { porAgente: {} } as Equipe,
+  { shape: 'equipe-1' },
+)
+
+// Aba Agentes: soma (d=1) ou tira (d=-1) um agente da equipe que está rodando.
+async function mexeEquipe($: EngineInterface, tipo: string, d: number, tarefa: string): Promise<void> {
+  const at = await $.clock.now()
+  await update($, equipe, q => {
+    const um = q.porAgente[tipo] ?? { vezes: 0, rodando: 0, at, tarefa }
+    return {
+      porAgente: {
+        ...q.porAgente,
+        [tipo]: { vezes: um.vezes + (d > 0 ? 1 : 0), rodando: Math.max(0, um.rodando + d), at, tarefa: tarefa || um.tarefa },
+      },
+    }
+  })
+}
 
 const DESKS: { id: Desk; icon: string; name: string }[] = [
   { id: 'leitura', icon: '📖', name: 'Leitura' },
   { id: 'terminal', icon: '⌨️', name: 'Terminal' },
   { id: 'edicao', icon: '✏️', name: 'Edição' },
   { id: 'web', icon: '🌐', name: 'Web' },
-  { id: 'equipe', icon: '🤝', name: 'Equipe' },
+  { id: 'equipe', icon: '🤝', name: 'Agentes' },
   { id: 'skill', icon: '✦', name: 'Skill' },
   { id: 'mcp', icon: '🔌', name: 'MCP' },
 ]
@@ -1847,6 +1868,19 @@ export const register: Register = on => {
     return res
   })
 
+  // Aba Agentes: marca quem da equipe unidps está rodando. O agente roda em segundo
+  // plano, então conta do início (agent.spawn) ao relatório final (agent.report),
+  // não da chamada da ferramenta, que volta assim que ele começa.
+  on('agent.spawn', async ($, e, next) => {
+    const res = await next(e)
+    if (ehDaEquipe(e.subagentType) && !res.deny) await mexeEquipe($, e.subagentType, 1, e.description)
+    return res
+  })
+  on('agent.report', async ($, e, next) => {
+    if (ehDaEquipe(e.subagentType)) await mexeEquipe($, e.subagentType, -1, '')
+    return next(e)
+  })
+
   on('tool.call', async ($, e, next) => {
     const desk = deskOf(e.tool)
     if (!desk) return next(e)
@@ -1964,7 +1998,9 @@ export const register: Register = on => {
     // A tela "Escritório" (a sala com o robô) foi tirada a pedido do dono (28/11),
     // e a aba OmniRoute virou a aba Skills (30/11): quem tinha uma delas aberta cai na Topologia.
     const guardado = await read($, view)
-    const mode: View = guardado === 'skills' ? 'skills' : 'topologia'
+    const mode: View = guardado === 'skills' ? 'skills' : guardado === 'agentes' ? 'agentes' : 'topologia'
+    const eq = await read($, equipe)
+    const cenaEquipe = mode === 'agentes' ? agentesSvg(eq) : null
     const sd = await read($, skills)
     // Aba Skills: o cérebro com tudo que a sessão tem à disposição — skills por origem
     // à esquerda, MCPs conectados à direita. Vem da mesma conta que o /context faz.
@@ -1972,7 +2008,7 @@ export const register: Register = on => {
     // Embaixo do desenho: um botão por cartão; o aberto mostra o que tem dentro.
     // (O editor desenha o SVG como imagem, então o clique não pode ser no cartão em si.)
     // Ocupa a largura toda do painel (antes parava em 760px e sobrava espaço à direita).
-    const width = Math.max(320, Math.round(cols * 9.5))
+    const width = Math.max(320, Math.round(cols * 7))
     let explorador: RenderChildren = null
     if (mode !== 'skills') skillsAbertaEm = 0
     if (mode === 'skills') {
@@ -2100,18 +2136,40 @@ export const register: Register = on => {
         })}
       </Box>
     )
-    const alt = arsenal
+    const listaEquipe = (
+      <Box flexDirection="column">
+        <Text bold color={TEAL}>Equipe unidps nesta sessão</Text>
+        {Object.keys(eq.porAgente).length === 0 && <Text dimColor>ninguém chamado ainda: quando o Claude delegar pra equipe, quem estiver trabalhando acende no desenho</Text>}
+        {Object.entries(eq.porAgente)
+          .sort((x, y) => y[1].at - x[1].at)
+          .map(([nome, v]) => {
+            const area = AREAS.find(a => nome === a.agente || nome.startsWith(`${a.agente}-`) && a.id !== 'lider')
+            const apelido = area?.nome ? `${area.nome}${nome === area.agente ? '' : ` · ${nome.split('-').pop()}`}` : 'Líder'
+            return (
+              <Text key={nome} maxLines={1}>
+                <Text color={v.rodando > 0 ? GREEN : undefined}>{v.rodando > 0 ? '▶' : '·'}</Text>
+                <Text dimColor> {ago(Math.max(0, now - v.at)).padStart(5)} </Text>
+                <Text bold color={v.rodando > 0 ? GREEN : undefined}>{apelido}</Text>
+                <Text dimColor>  {v.vezes}× · {short(v.tarefa, Math.max(12, cols - 40))}</Text>
+              </Text>
+            )
+          })}
+      </Box>
+    )
+    const alt = cenaEquipe
+      ? cenaEquipe.alt
+      : arsenal
       ? arsenal.alt
       : o.isWorking && o.current
         ? `Claude em ${o.current.desk} usando ${o.current.tool}`
         : 'Claude ocioso'
-    if (vinhetaPendente && !arsenal) {
+    if (vinhetaPendente && !arsenal && !cenaEquipe) {
       vinhetaPendente = false
       abertoEm = now
     }
     // Sem filtros nas duas abas: no editor cada filtro é recalculado em todo quadro.
-    const source = leve(arsenal ? arsenal.source : topology(o, now))
-    const altura = arsenal ? arsenal.height : H
+    const source = leve(cenaEquipe ? cenaEquipe.source : arsenal ? arsenal.source : topology(o, now))
+    const altura = cenaEquipe ? cenaEquipe.height : arsenal ? arsenal.height : H
     const vozLigada = Boolean(await $.store.get(VOZ))
     const tempo = linhaDoTempoSvg(o.timeline, now, width, 8, o.isWorking)
     const painelClaude = (
@@ -2143,6 +2201,12 @@ export const register: Register = on => {
               variant={mode === 'skills' ? 'primary' : 'secondary'}
               onPress={() => update($, view, () => 'skills' as View)}
             />
+            <Button
+              key="v-agentes"
+              label={Object.values(eq.porAgente).some(v => v.rodando > 0) ? 'Agentes ●' : 'Agentes'}
+              variant={mode === 'agentes' ? 'primary' : 'secondary'}
+              onPress={() => update($, view, () => 'agentes' as View)}
+            />
           </Box>
           <Button
             key="voz"
@@ -2156,7 +2220,7 @@ export const register: Register = on => {
         </Box>
         <Svg source={source} alt={alt} width={width} height={Math.round((width * altura) / W)} isInteractive />
         {explorador}
-        {mode === 'skills' ? listaSkills : painelClaude}
+        {mode === 'agentes' ? listaEquipe : mode === 'skills' ? listaSkills : painelClaude}
       </Box>
     )
   })
