@@ -99,8 +99,13 @@ function quadro(id: Area, equipe: Equipe): string {
   const ativo = membros.some(([, v]) => v.rodando > 0)
   const vezes = membros.reduce((s, [, v]) => s + v.vezes, 0)
 
+  // Trabalhando: halo borrado que pulsa + uma luz que corre pela borda.
+  const per = 2 * (q.w + q.h)
   const brilhoQuadro = ativo
-    ? `<rect x="-5" y="-5" width="${q.w + 10}" height="${q.h + 10}" rx="15" fill="none" stroke="${a.cor}" stroke-width="12" opacity="0.25"><animate attributeName="opacity" values="0.1;0.4;0.1" dur="1.4s" repeatCount="indefinite"/></rect>`
+    ? `<rect x="-4" y="-4" width="${q.w + 8}" height="${q.h + 8}" rx="15" fill="none" stroke="${a.cor}" stroke-width="16" filter="url(#luz)"><animate attributeName="opacity" values="0.35;1;0.35" dur="1.2s" repeatCount="indefinite"/></rect>`
+    : ''
+  const luzCorrendo = ativo
+    ? `<rect x="0" y="0" width="${q.w}" height="${q.h}" rx="12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="90 ${per - 90}" opacity="0.9"><animate attributeName="stroke-dashoffset" values="0;-${per}" dur="2.4s" repeatCount="indefinite"/></rect><rect x="0" y="0" width="${q.w}" height="${q.h}" rx="12" fill="none" stroke="${a.cor}" stroke-width="5"><animate attributeName="stroke-width" values="4;7;4" dur="1.2s" repeatCount="indefinite"/></rect>`
     : ''
   const vivo = ROBOS[id].map(r => {
     const [hx, hy] = pt(r.cabeca)
@@ -114,7 +119,15 @@ function quadro(id: Area, equipe: Equipe): string {
       : ''
     return { atras: chao, frente: `${rotulo}${on ? balao(hx, hy, a.cor) : ''}` }
   })
-  const respira = `<animateTransform attributeName="transform" type="translate" values="0 0;0 ${ativo ? -2.5 : -1};0 0" dur="${ativo ? 1.6 : 4.5}s" repeatCount="indefinite"/>`
+  // Todos se mexem: balanço leve parado, mais rápido e maior trabalhando. Cada quadro
+  // começa numa fase diferente pra não andarem juntos.
+  const fase = (AREAS.findIndex(x => x.id === id) * 0.37).toFixed(2)
+  const cx = (ix + q.imgW / 2).toFixed(1)
+  const cy = (iy + imgH).toFixed(1)
+  const sobe = ativo ? -7 : -3.5
+  const gira = ativo ? 2.5 : 1.2
+  const dur = ativo ? 0.9 : 3.2
+  const respira = `<animateTransform attributeName="transform" type="translate" values="0 0;0 ${sobe};0 0" dur="${dur}s" begin="-${fase}s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="rotate" values="-${gira} ${cx} ${cy};${gira} ${cx} ${cy};-${gira} ${cx} ${cy}" dur="${(dur * 2).toFixed(1)}s" begin="-${fase}s" repeatCount="indefinite" additive="sum"/>`
 
   const lw = a.nome ? 154 : 112
   const titulo = a.nome
@@ -125,7 +138,7 @@ function quadro(id: Area, equipe: Equipe): string {
     : `<text x="${q.w - 12}" y="34" text-anchor="end" font-size="10" font-family="Segoe UI, sans-serif" fill="#8a929c">○ esperando${vezes ? ` · ${vezes}×` : ''}</text>`
 
   return `<g transform="translate(${q.x} ${q.y})">${brilhoQuadro}
-  <rect x="0" y="0" width="${q.w}" height="${q.h}" rx="12" fill="${arte.fundo}" stroke="${ativo ? a.cor : TINTA}" stroke-width="3.5"/>
+  <rect x="0" y="0" width="${q.w}" height="${q.h}" rx="12" fill="${arte.fundo}" stroke="${ativo ? a.cor : TINTA}" stroke-width="3.5"/>${luzCorrendo}
   ${vivo.map(v => v.atras).join('')}
   <g>${respira}<image href="${arte.data}" x="${ix}" y="${iy.toFixed(1)}" width="${q.imgW}" height="${imgH.toFixed(1)}" preserveAspectRatio="xMidYMid meet"/></g>
   ${vivo.map(v => v.frente).join('')}
@@ -158,7 +171,7 @@ export function agentesSvg(equipe: Equipe): { partes: { source: string; height: 
   const partes = FAIXAS.map(f => {
     const h = f.y1 - f.y0
     const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${f.y0} ${AW} ${h}">
-  <defs><pattern id="grade" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#c9d2dc" stroke-width="0.8"/></pattern></defs>
+  <defs><filter id="luz" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter><pattern id="grade" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#c9d2dc" stroke-width="0.8"/></pattern></defs>
   <rect y="${f.y0}" width="${AW}" height="${h}" fill="#dfe5ec"/><rect y="${f.y0}" width="${AW}" height="${h}" fill="url(#grade)"/>
   ${linhas}
   ${f.areas.map(id => quadro(id, equipe)).join('\n  ')}
