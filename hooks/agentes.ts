@@ -10,7 +10,10 @@ export const AH = 690
 
 const PELE = '#f6cfb0'
 const CONTORNO = '#5b3b2b'
-const TINTA = '#1d1d1f'
+const TINTA = '#1e2633'
+const ACO = '#3a4656'
+const TELA = '#16202c'
+const CIANO = '#5fd8ff'
 
 type Area = 'lider' | 'frontend' | 'backend' | 'banco' | 'devops'
 
@@ -44,48 +47,74 @@ type Boneco = {
   andaDur?: number
   ativo?: boolean
   atraso?: number
+  /** Ajudante: o símbolo no peito (lupa = revisor, ✓ = testador). */
+  papel?: 'revisor' | 'testador'
 }
 
 function boneco(x: number, y: number, b: Boneco): string {
   const s = b.s ?? 1
   const at = (b.atraso ?? 0).toFixed(2)
-  const pisca = `<animate attributeName="ry" values="2.6;2.6;0.3;2.6" keyTimes="0;0.9;0.95;1" dur="${(3.4 + (b.atraso ?? 0)).toFixed(1)}s" repeatCount="indefinite"/>`
-  const olhos = b.faixa
-    ? `<rect x="-16.5" y="-53" width="33" height="8" rx="3.5" fill="${b.faixa}" stroke="${CONTORNO}" stroke-width="1"/>
-       <g transform="translate(14 -49)"><path d="M0 0 q 8 2 14 9 M0 0 q 9 -1 15 4" stroke="${b.faixa}" stroke-width="3.2" fill="none" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="-8;10;-8" dur="1.4s" begin="${at}s" repeatCount="indefinite"/></path></g>
-       <ellipse cx="-6" cy="-49" rx="3.4" ry="2.6" fill="#fff">${pisca}</ellipse><ellipse cx="6" cy="-49" rx="3.4" ry="2.6" fill="#fff">${pisca}</ellipse>
-       <circle cx="-5.4" cy="-49" r="1.4" fill="${TINTA}"/><circle cx="6.6" cy="-49" r="1.4" fill="${TINTA}"/>`
-    : `<ellipse cx="-5.5" cy="-49" rx="1.8" ry="2.4" fill="${TINTA}">${pisca.replace(/2\.6/g, '2.4')}</ellipse><ellipse cx="5.5" cy="-49" rx="1.8" ry="2.4" fill="${TINTA}">${pisca.replace(/2\.6/g, '2.4')}</ellipse>`
-  const coroa = b.coroa
-    ? `<g transform="translate(0 -61)"><path d="M-14 0 L-14 -14 L-7 -6 L0 -18 L7 -6 L14 -14 L14 0 Z" fill="#f4c430" stroke="#9a6b00" stroke-width="1.4" stroke-linejoin="round"/>
-       <circle cx="0" cy="-5" r="2.6" fill="#d63a3a"/><circle cx="-8" cy="-4" r="1.8" fill="#2f6fd6"/><circle cx="8" cy="-4" r="1.8" fill="#2fa46b"/>
-       <path d="M-20 -18 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#ffe27a"><animate attributeName="opacity" values="0;1;0" dur="1.8s" repeatCount="indefinite"/></path>
-       <path d="M20 -10 l1.5 -4 l1.5 4 l4 1.5 l-4 1.5 l-1.5 4 l-1.5 -4 l-4 -1.5 z" fill="#ffe27a"><animate attributeName="opacity" values="0;1;0" dur="1.8s" begin="0.9s" repeatCount="indefinite"/></path></g>`
+  const lider = Boolean(b.coroa)
+  const corOlho = b.faixa ?? (lider ? '#ffcf4a' : '#5fd8ff')
+  const corLed = b.faixa ? '#ffffff' : corOlho
+  const metal = lider ? 'url(#ouro)' : 'url(#metal)'
+  const traco = lider ? '#8a6200' : ACO
+  const pisca = `<animateTransform attributeName="transform" type="scale" values="1 1;1 1;1 0.1;1 1" keyTimes="0;0.92;0.96;1" dur="${(3.6 + (b.atraso ?? 0)).toFixed(1)}s" repeatCount="indefinite"/>`
+  const olhar = `<animateTransform attributeName="transform" type="translate" values="0 0;0 0;2.5 0;2.5 0;0 0" keyTimes="0;0.55;0.62;0.85;1" dur="${(6 + (b.atraso ?? 0) * 2).toFixed(1)}s" repeatCount="indefinite"/>`
+  const olho = (cx: number) =>
+    `<g transform="translate(${cx} -59)"><g>${pisca}<rect x="-4.2" y="-4.2" width="8.4" height="8.4" rx="2.6" fill="${b.faixa ? TELA : corOlho}" opacity="${b.faixa ? 0.55 : 0.28}"/><rect x="-2.8" y="-2.8" width="5.6" height="5.6" rx="1.8" fill="${corLed}"${b.ativo ? '' : ' opacity="0.85"'}/><rect x="-1.9" y="-2" width="1.8" height="1.8" rx="0.6" fill="#fff" opacity="0.85"/></g></g>`
+  const faixa = b.faixa
+    ? `<rect x="-21" y="-65" width="42" height="11" rx="4.5" fill="${b.faixa}" stroke="${traco}" stroke-width="1.1"/><rect x="-19" y="-63.8" width="38" height="2" rx="1" fill="#fff" opacity="0.3"/>
+       <g transform="translate(20 -60)"><path d="M0 0 q 9 1 16 9 M0 0 q 10 -3 17 1" stroke="${b.faixa}" stroke-width="3.4" fill="none" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" values="-10;12;-10" dur="1.3s" begin="${at}s" repeatCount="indefinite"/></path></g>`
+    : ''
+  const antena = b.capacete || lider
+    ? ''
+    : `<line x1="0" y1="-76" x2="0" y2="-84" stroke="${traco}" stroke-width="1.8"/><circle cx="0" cy="-86" r="3.2" fill="${b.faixa ?? '#9fb0c2'}" stroke="${traco}" stroke-width="1"><animate attributeName="opacity" values="1;0.35;1" dur="${b.ativo ? 0.5 : 1.8}s" begin="${at}s" repeatCount="indefinite"/></circle>`
+  const coroa = lider
+    ? `<g transform="translate(0 -77)"><path d="M-15 0 L-15 -14 L-7.5 -6 L0 -19 L7.5 -6 L15 -14 L15 0 Z" fill="url(#ouro)" stroke="#8a6200" stroke-width="1.4" stroke-linejoin="round"/>
+       <circle cx="0" cy="-5" r="2.8" fill="#e5484d"/><circle cx="-9" cy="-4" r="1.9" fill="#3b82f6"/><circle cx="9" cy="-4" r="1.9" fill="#22a06b"/>
+       <path d="M-22 -18 l2 -5 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 z" fill="#ffe27a"><animate attributeName="opacity" values="0;1;0" dur="1.8s" repeatCount="indefinite"/></path>
+       <path d="M21 -10 l1.5 -4 l1.5 4 l4 1.5 l-4 1.5 l-1.5 4 l-1.5 -4 l-4 -1.5 z" fill="#ffe27a"><animate attributeName="opacity" values="0;1;0" dur="1.8s" begin="0.9s" repeatCount="indefinite"/></path></g>`
     : ''
   const capacete = b.capacete
-    ? `<path d="M-17 -56 Q-16 -74 0 -74 Q16 -74 17 -56 Z" fill="#f2c230" stroke="${CONTORNO}" stroke-width="1.3"/><rect x="-20" y="-57.5" width="40" height="4" rx="2" fill="#e0aa10" stroke="${CONTORNO}" stroke-width="1"/>`
+    ? `<path d="M-19 -71 Q-18 -90 0 -90 Q18 -90 19 -71 Z" fill="#f5c518" stroke="${ACO}" stroke-width="1.3"/><rect x="-22" y="-73" width="44" height="4.5" rx="2.2" fill="#e0a800" stroke="${ACO}" stroke-width="1"/><rect x="-3" y="-89" width="6" height="16" rx="2" fill="#e0a800" opacity="0.7"/>`
     : ''
   const pernas = b.sentado
-    ? `<rect x="-9" y="-12" width="18" height="6" rx="3" fill="${PELE}" stroke="${CONTORNO}" stroke-width="1.3"/><rect x="5" y="-12" width="6" height="12" rx="3" fill="${PELE}" stroke="${CONTORNO}" stroke-width="1.3"/>`
-    : `<rect x="-8" y="-12" width="6" height="12" rx="3" fill="${PELE}" stroke="${CONTORNO}" stroke-width="1.3"/><rect x="2" y="-12" width="6" height="12" rx="3" fill="${PELE}" stroke="${CONTORNO}" stroke-width="1.3"/>`
-  const braco = `<g transform="translate(9 -31)"><g>${b.braco ? `<animateTransform attributeName="transform" type="rotate" values="${b.braco}" dur="${(b.bracoDur ?? 1.2).toFixed(2)}s" begin="${at}s" repeatCount="indefinite"/>` : ''}
-    <line x1="0" y1="0" x2="13" y2="-6" stroke="${CONTORNO}" stroke-width="7" stroke-linecap="round"/><line x1="0" y1="0" x2="13" y2="-6" stroke="${PELE}" stroke-width="4.6" stroke-linecap="round"/>${b.ferramenta ?? ''}</g></g>`
+    ? `<rect x="-11" y="-16" width="22" height="7" rx="3.5" fill="url(#juntas)" stroke="${traco}" stroke-width="1.2"/><rect x="6" y="-16" width="7" height="14" rx="3" fill="url(#juntas)" stroke="${traco}" stroke-width="1.2"/><rect x="4" y="-4" width="12" height="5" rx="2.5" fill="${traco}"/>`
+    : `<rect x="-9" y="-15" width="6.5" height="11" rx="2.5" fill="url(#juntas)" stroke="${traco}" stroke-width="1.2"/><rect x="2.5" y="-15" width="6.5" height="11" rx="2.5" fill="url(#juntas)" stroke="${traco}" stroke-width="1.2"/>
+       <rect x="-11.5" y="-5" width="11" height="5.5" rx="2.6" fill="${traco}"/><rect x="0.5" y="-5" width="11" height="5.5" rx="2.6" fill="${traco}"/>`
+  const peito = b.papel === 'revisor'
+    ? `<circle cx="-1" cy="-31" r="3.6" fill="none" stroke="${CIANO}" stroke-width="1.6"/><line x1="1.6" y1="-28.4" x2="4.4" y2="-25.6" stroke="${CIANO}" stroke-width="1.8" stroke-linecap="round"/>`
+    : b.papel === 'testador'
+      ? `<path d="M-4 -31 l2.6 2.8 l5.2 -6" stroke="#3ddc84" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`
+      : `<circle cx="0" cy="-30" r="3.4" fill="${b.faixa ?? (lider ? '#e5484d' : CIANO)}"><animate attributeName="opacity" values="1;0.4;1" dur="${b.ativo ? 0.6 : 2.4}s" begin="${at}s" repeatCount="indefinite"/></circle>`
+  const braco = `<g transform="translate(14 -38)"><g>${b.braco ? `<animateTransform attributeName="transform" type="rotate" values="${b.braco}" dur="${(b.bracoDur ?? 1.2).toFixed(2)}s" begin="${at}s" repeatCount="indefinite"/>` : ''}
+    <line x1="0" y1="0" x2="13" y2="-6" stroke="${traco}" stroke-width="7.5" stroke-linecap="round"/><line x1="0" y1="0" x2="13" y2="-6" stroke="${lider ? '#f5d76e' : '#e7edf3'}" stroke-width="4.8" stroke-linecap="round"/>
+    <circle cx="13" cy="-6" r="3.8" fill="url(#juntas)" stroke="${traco}" stroke-width="1.1"/>${b.ferramenta ?? ''}</g></g>
+    <circle cx="14" cy="-38" r="3.4" fill="url(#juntas)" stroke="${traco}" stroke-width="1.1"/>`
   const balao = b.ativo
-    ? `<g transform="translate(${b.espelho ? -20 : 20} -78)"><rect x="-13" y="-10" width="26" height="15" rx="7" fill="#fff" stroke="${TINTA}" stroke-width="1.5"/><path d="M-4 5 l-3 6 l8 -6" fill="#fff" stroke="${TINTA}" stroke-width="1.5" stroke-linejoin="round"/>
-       ${[0, 1, 2].map(i => `<circle cx="${-6 + i * 6}" cy="-2.5" r="1.8" fill="${TINTA}"><animate attributeName="opacity" values="0.2;1;0.2" dur="1s" begin="${(i * 0.25).toFixed(2)}s" repeatCount="indefinite"/></circle>`).join('')}</g>`
+    ? `<g transform="translate(${b.espelho ? -22 : 22} -${antena ? 96 : 100})"><rect x="-14" y="-10" width="28" height="16" rx="8" fill="#fff" stroke="${TINTA}" stroke-width="1.5"/><path d="M-4 6 l-3 6 l8 -6" fill="#fff" stroke="${TINTA}" stroke-width="1.5" stroke-linejoin="round"/>
+       ${[0, 1, 2].map(i => `<circle cx="${-6.5 + i * 6.5}" cy="-2" r="1.9" fill="${corOlho}"><animate attributeName="opacity" values="0.2;1;0.2" dur="1s" begin="${(i * 0.25).toFixed(2)}s" repeatCount="indefinite"/></circle>`).join('')}</g>`
     : ''
   const corpo = `
     ${pernas}
-    <ellipse cx="0" cy="-23" rx="11.5" ry="13.5" fill="${PELE}" stroke="${CONTORNO}" stroke-width="1.5"/>
-    <ellipse cx="-11" cy="-24" rx="3.2" ry="7" fill="${PELE}" stroke="${CONTORNO}" stroke-width="1.2" transform="rotate(14 -11 -24)"/>
-    <circle cx="0" cy="-47" r="16" fill="${PELE}" stroke="${CONTORNO}" stroke-width="1.5"/>
-    ${olhos}
-    <circle cx="-10" cy="-41.5" r="2.6" fill="#f29a9a" opacity="0.55"/><circle cx="10" cy="-41.5" r="2.6" fill="#f29a9a" opacity="0.55"/>
-    <path d="M-5 -40 Q0 -35.5 5 -40" stroke="${CONTORNO}" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    <rect x="-22" y="-42" width="7.5" height="17" rx="3.7" fill="url(#juntas)" stroke="${traco}" stroke-width="1.1" transform="rotate(12 -18 -42)"/><circle cx="-21" cy="-24" r="3.4" fill="url(#juntas)" stroke="${traco}" stroke-width="1"/>
+    <rect x="-15" y="-45" width="30" height="31" rx="11" fill="${metal}" stroke="${traco}" stroke-width="1.6"/>
+    <rect x="-9" y="-38" width="18" height="15" rx="5" fill="${TELA}" opacity="0.9"/>${peito}
+    <line x1="-9" y1="-19" x2="9" y2="-19" stroke="${traco}" stroke-opacity="0.35" stroke-width="1.2"/>
+    <rect x="-4" y="-48" width="8" height="5" rx="1.5" fill="url(#juntas)" stroke="${traco}" stroke-width="1"/>
+    ${antena}
+    <rect x="-20" y="-76" width="40" height="30" rx="11" fill="${metal}" stroke="${traco}" stroke-width="1.7"/>
+    <rect x="-22.5" y="-65" width="4" height="10" rx="2" fill="url(#juntas)" stroke="${traco}" stroke-width="1"/><rect x="18.5" y="-65" width="4" height="10" rx="2" fill="url(#juntas)" stroke="${traco}" stroke-width="1"/>
+    <rect x="-15" y="-69" width="30" height="19" rx="7" fill="${TELA}"/>
+    <rect x="-13" y="-68" width="12" height="3" rx="1.5" fill="#fff" opacity="0.12"/>
+    ${faixa}
+    <g>${olhar}${olho(-6)}${olho(6)}</g>
+    <path d="M-4 -52.5 Q0 -49.8 4 -52.5" stroke="${corOlho}" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.9"/>
     ${capacete}${coroa}${braco}`
   const balanco = `<animateTransform attributeName="transform" type="translate" values="0 0;0 ${b.ativo ? -3 : -1.2};0 0" dur="${b.ativo ? 0.6 : 2.2}s" begin="${at}s" repeatCount="indefinite"/>`
   const anda = b.anda ? `<animateTransform attributeName="transform" type="translate" values="${b.anda}" dur="${(b.andaDur ?? 4).toFixed(1)}s" begin="${at}s" repeatCount="indefinite"/>` : ''
-  return `<g transform="translate(${x} ${y}) scale(${b.espelho ? -s : s} ${s})"><g>${anda}<ellipse cx="0" cy="1" rx="14" ry="3" fill="${TINTA}" opacity="0.12"/><g>${balanco}${corpo}</g>${b.espelho ? `<g transform="scale(-1 1)">${balao}</g>` : balao}</g></g>`
+  return `<g transform="translate(${x} ${y}) scale(${b.espelho ? -s : s} ${s})"><g>${anda}<ellipse cx="0" cy="1.5" rx="16" ry="3.2" fill="${TINTA}" opacity="0.14"/><g>${balanco}${corpo}</g>${b.espelho ? `<g transform="scale(-1 1)">${balao}</g>` : balao}</g></g>`
 }
 
 function rotulo(x: number, y: number, t: string, ativo: boolean, cor: string): string {
@@ -112,8 +141,8 @@ function cenaFront(cor: string, at: (n: string) => boolean): string {
   <rect x="88" y="117" width="80" height="5" rx="2" fill="#8a5a2b"/>
   ${boneco(64, 176, { faixa: cor, braco: '-38;-8;-24;-38', bracoDur: 1.6, ferramenta: pincel, ativo: at('unidps-frontend') })}
   <g><rect x="232" y="156" width="20" height="20" rx="3" fill="#cfd8dc" stroke="${CONTORNO}" stroke-width="1.4"/><ellipse cx="242" cy="157" rx="10" ry="3" fill="#3c7fe0"/></g>
-  ${boneco(222, 176, { s: 0.82, braco: '10;40;10', bracoDur: 1.1, ferramenta: colher, ativo: at('unidps-frontend-revisor'), atraso: 0.3 })}
-  ${boneco(296, 176, { s: 0.82, braco: '-20;-5;-20', bracoDur: 2.2, ferramenta: paleta, ativo: at('unidps-frontend-testador'), atraso: 0.8 })}
+  ${boneco(222, 176, { s: 0.82, braco: '10;40;10', bracoDur: 1.1, ferramenta: colher, papel: 'revisor', ativo: at('unidps-frontend-revisor'), atraso: 0.3 })}
+  ${boneco(296, 176, { s: 0.82, braco: '-20;-5;-20', bracoDur: 2.2, ferramenta: paleta, papel: 'testador', ativo: at('unidps-frontend-testador'), atraso: 0.8 })}
   <rect x="276" y="164" width="14" height="12" rx="2" fill="#cfd8dc" stroke="${CONTORNO}" stroke-width="1.2"/><ellipse cx="283" cy="165" rx="7" ry="2.4" fill="#e84a4a"/>
   ${rotulo(222, 189, 'revisor', at('unidps-frontend-revisor'), cor)}${rotulo(296, 189, 'testador', at('unidps-frontend-testador'), cor)}`
 }
@@ -129,9 +158,9 @@ function cenaBack(cor: string, at: (n: string) => boolean): string {
   return `
   <rect x="160" y="52" width="140" height="80" rx="4" fill="#2f5e3c" stroke="#7a5230" stroke-width="5"/>${linhas}
   <rect x="176" y="132" width="110" height="5" rx="2" fill="#7a5230"/>
-  ${cadeira(48)}${boneco(30, 166, { s: 0.78, sentado: true, braco: '25;45;25', bracoDur: 0.5, ferramenta: lapis, ativo: at('unidps-backend-revisor'), atraso: 0.2 })}${carteira(36)}
-  ${cadeira(118)}${boneco(100, 166, { s: 0.78, sentado: true, braco: '30;48;30', bracoDur: 0.6, ferramenta: lapis, ativo: at('unidps-backend-testador'), atraso: 0.7 })}${carteira(106)}
-  ${boneco(322, 176, { s: 1.04, faixa: cor, espelho: true, braco: '-55;-20;-40;-55', bracoDur: 1.4, ferramenta: giz, ativo: at('unidps-backend') })}
+  ${cadeira(48)}${boneco(30, 166, { s: 0.78, sentado: true, braco: '25;45;25', bracoDur: 0.5, ferramenta: lapis, papel: 'revisor', ativo: at('unidps-backend-revisor'), atraso: 0.2 })}${carteira(36)}
+  ${cadeira(118)}${boneco(100, 166, { s: 0.78, sentado: true, braco: '30;48;30', bracoDur: 0.6, ferramenta: lapis, papel: 'testador', ativo: at('unidps-backend-testador'), atraso: 0.7 })}${carteira(106)}
+  ${boneco(312, 176, { s: 1.0, faixa: cor, espelho: true, braco: '-55;-20;-40;-55', bracoDur: 1.4, ferramenta: giz, ativo: at('unidps-backend') })}
   ${rotulo(42, 189, 'revisor', at('unidps-backend-revisor'), cor)}${rotulo(112, 189, 'testador', at('unidps-backend-testador'), cor)}`
 }
 
@@ -146,8 +175,8 @@ function cenaBanco(cor: string, at: (n: string) => boolean): string {
   <rect x="20" y="74" width="64" height="102" rx="3" fill="#9aa3aa" stroke="${CONTORNO}" stroke-width="1.6"/>
   ${gaveta(146, false)}${gaveta(114, true)}${gaveta(82, false)}
   ${boneco(120, 176, { faixa: cor, espelho: true, braco: '0;12;0', bracoDur: 4, ativo: at('unidps-banco') })}
-  ${boneco(196, 176, { s: 0.8, braco: '-60;-55;-60', bracoDur: 0.8, ferramenta: pilha, anda: '0 0;46 0;46 0;0 0', andaDur: 5, ativo: at('unidps-banco-revisor'), atraso: 0.4 })}
-  ${boneco(266, 176, { s: 0.8, braco: '-60;-55;-60', bracoDur: 0.8, ferramenta: caixa, anda: '0 0;-40 0;-40 0;0 0', andaDur: 5.6, ativo: at('unidps-banco-testador'), atraso: 1.1 })}
+  ${boneco(196, 176, { s: 0.8, braco: '-60;-55;-60', bracoDur: 0.8, ferramenta: pilha, anda: '0 0;46 0;46 0;0 0', andaDur: 5, papel: 'revisor', ativo: at('unidps-banco-revisor'), atraso: 0.4 })}
+  ${boneco(266, 176, { s: 0.8, braco: '-60;-55;-60', bracoDur: 0.8, ferramenta: caixa, anda: '0 0;-40 0;-40 0;0 0', andaDur: 5.6, papel: 'testador', ativo: at('unidps-banco-testador'), atraso: 1.1 })}
   ${rotulo(218, 189, 'revisor', at('unidps-banco-revisor'), cor)}${rotulo(286, 189, 'testador', at('unidps-banco-testador'), cor)}`
 }
 
@@ -159,8 +188,8 @@ function cenaDevops(cor: string, at: (n: string) => boolean): string {
   return `
   ${cont(256, 146, 44, '#2f6fd6')}${cont(302, 146, 44, '#2fa46b')}${cont(262, 114, 46, '#e0742f')}${cont(310, 114, 34, '#d63a3a')}${cont(272, 82, 50, '#3a9fb3')}
   <g><animateTransform attributeName="transform" type="translate" values="0 0;12 0;12 0;0 0" keyTimes="0;0.4;0.7;1" dur="5s" repeatCount="indefinite"/>${cont(198, 152, 34, '#8a63c9').replace(/height="30"/, 'height="24"')}
-  ${boneco(186, 176, { s: 0.8, capacete: true, braco: '-5;0;-5', bracoDur: 1, ativo: at('unidps-devops-testador'), atraso: 0.6 })}</g>
-  ${boneco(116, 176, { s: 0.8, capacete: true, braco: '-60;-55;-60', bracoDur: 0.8, ferramenta: caixa, anda: '0 0;22 0;22 0;0 0', andaDur: 4.4, ativo: at('unidps-devops-revisor'), atraso: 0.2 })}
+  ${boneco(186, 176, { s: 0.8, capacete: true, braco: '-5;0;-5', bracoDur: 1, papel: 'testador', ativo: at('unidps-devops-testador'), atraso: 0.6 })}</g>
+  ${boneco(116, 176, { s: 0.8, capacete: true, braco: '-60;-55;-60', bracoDur: 0.8, ferramenta: caixa, anda: '0 0;22 0;22 0;0 0', andaDur: 4.4, papel: 'revisor', ativo: at('unidps-devops-revisor'), atraso: 0.2 })}
   <rect x="70" y="128" width="22" height="30" rx="2" fill="#fff" stroke="${CONTORNO}" stroke-width="1.5" transform="rotate(-8 81 143)"/><rect x="76" y="125" width="10" height="5" rx="1" fill="#888" transform="rotate(-8 81 143)"/>
   ${[0, 1, 2].map(i => `<path d="M${73} ${137 + i * 7} l3 3 l5 -6" stroke="#2fa46b" stroke-width="1.6" fill="none" transform="rotate(-8 81 143)"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.2;0.9;1" dur="4.5s" begin="${(i * 1.1).toFixed(1)}s" repeatCount="indefinite"/></path>`).join('')}
   ${boneco(52, 176, { faixa: cor, braco: '-10;8;-4;-10', bracoDur: 0.9, ferramenta: caneta, ativo: at('unidps-devops') })}
@@ -197,7 +226,7 @@ function quadro(x: number, y: number, w: number, h: number, a: (typeof AREAS)[nu
     ? `<text x="${w - 12}" y="34" text-anchor="end" font-size="10.5" font-weight="700" font-family="Segoe UI, sans-serif" fill="${a.cor}">● trabalhando<animate attributeName="opacity" values="1;0.4;1" dur="1s" repeatCount="indefinite"/></text>`
     : `<text x="${w - 12}" y="34" text-anchor="end" font-size="10" font-family="Segoe UI, sans-serif" fill="#9a9a9a">○ esperando${vezes ? ` · ${vezes}×` : ''}</text>`
   return `<g transform="translate(${x} ${y})">${brilho}
-  <rect x="0" y="0" width="${w}" height="${h}" rx="10" fill="#fffdf8" stroke="${ativo ? a.cor : TINTA}" stroke-width="3.5"/>
+  <rect x="0" y="0" width="${w}" height="${h}" rx="10" fill="#f9fbfd" stroke="${ativo ? a.cor : TINTA}" stroke-width="3.5"/>
   <g transform="translate(${(w - 350) / 2} -8)">${cena}</g>
   <rect x="${(w - lw) / 2}" y="-24" width="${lw}" height="${a.nome ? 40 : 38}" rx="3" fill="#fff" stroke="${TINTA}" stroke-width="3.2"/>${nomeTxt}
   ${a.id === 'lider' ? '' : estado}</g>`
@@ -209,7 +238,13 @@ export function agentesSvg(equipe: Equipe): { source: string; height: number; al
   const linhas = `
   <path d="M380 196 V214 M196 214 H564 M196 214 V246 M564 214 V246 M196 436 V490 M564 436 V490" stroke="${TINTA}" stroke-width="4" fill="none"/>`
   const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AW} ${AH}">
-  <rect width="${AW}" height="${AH}" fill="#f4efe6"/>
+  <defs>
+    <linearGradient id="metal" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#dde4ec"/><stop offset="1" stop-color="#aeb9c6"/></linearGradient>
+    <linearGradient id="ouro" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#fff1b3"/><stop offset="0.5" stop-color="#f2c94c"/><stop offset="1" stop-color="#c8951b"/></linearGradient>
+    <linearGradient id="juntas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d3de"/><stop offset="1" stop-color="#8794a3"/></linearGradient>
+    <pattern id="grade" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#c4cfdb" stroke-width="0.8"/></pattern>
+  </defs>
+  <rect width="${AW}" height="${AH}" fill="#dfe6ee"/><rect width="${AW}" height="${AH}" fill="url(#grade)"/>
   ${linhas}
   ${quadro(250, 38, 260, 158, area('lider'), cenaLider(area('lider').cor, at), equipe)}
   ${quadro(21, 246, 350, 190, area('frontend'), cenaFront(area('frontend').cor, at), equipe)}
