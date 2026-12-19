@@ -16,7 +16,6 @@ export const AH = 676
 const FUNDO_A = '#151a19'
 const FUNDO_B = '#0d1110'
 const NO = '#0f1312'
-const APAGADO = '#2a3531'
 const TEXTO = '#cfd8d4'
 const DIM = '#6f7a76'
 const FONTE = 'Segoe UI, sans-serif'
@@ -126,22 +125,35 @@ function ponto(angulo: number, raio: number): Pt {
 /** Linha de a até b; acesa, ganha a cor, um tracejado andando e uma luz que corre. */
 function linha(a: Pt, b: Pt, cor: string, acesa: boolean, dur: number): string {
   const d = `M${f1(a[0])} ${f1(a[1])} L${f1(b[0])} ${f1(b[1])}`
-  if (!acesa) return `<path d="${d}" stroke="${APAGADO}" stroke-width="1" fill="none"/>`
+  // Parada: traço fraco na cor da área e uma luz lenta e discreta passando.
+  if (!acesa) {
+    const lento = (dur * 4).toFixed(1)
+    return `<path d="${d}" stroke="${cor}" stroke-width="1" stroke-opacity="0.22" fill="none"/>
+  <circle r="1.8" fill="${cor}" opacity="0"><animateMotion dur="${lento}s" repeatCount="indefinite" path="${d}"/><animate attributeName="opacity" values="0;0.6;0" dur="${lento}s" repeatCount="indefinite"/></circle>`
+  }
   return `<path d="${d}" stroke="${cor}" stroke-width="1.3" stroke-opacity="0.5" fill="none"/>
   <path d="${d}" stroke="${cor}" stroke-width="1.6" fill="none" stroke-dasharray="5 9"><animate attributeName="stroke-dashoffset" values="14;0" dur="0.7s" repeatCount="indefinite"/></path>
   <circle r="3.2" fill="${cor}" filter="url(#brilho)"><animateMotion dur="${dur}s" repeatCount="indefinite" path="${d}"/></circle>`
 }
 
 /** Um nó: círculo com o ícone; aceso, ganha halo pulsando e um anel de luz correndo. */
-function no(x: number, y: number, r: number, cor: string, icone: string, aceso: boolean, escala = 1): string {
+function no(x: number, y: number, r: number, cor: string, icone: string, aceso: boolean, escala = 1, vez = 0): string {
   const per = 2 * Math.PI * (r + 5)
+  // Parado (ocioso), como o Claude da aba Claude: anel pontilhado girando devagar,
+  // uma partícula orbitando e um brilho leve que passa de agente em agente.
+  const sentido = Math.round(vez) % 2 ? -360 : 360
+  const vida = aceso
+    ? ''
+    : `<circle r="${r + 6}" fill="none" stroke="${cor}" stroke-opacity="0.35" stroke-width="1" stroke-dasharray="1 6" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0" to="${sentido}" dur="${(18 + r / 4).toFixed(0)}s" repeatCount="indefinite"/></circle>
+    <g><animateTransform attributeName="transform" type="rotate" from="${f1(vez * 50)}" to="${f1(vez * 50 - sentido)}" dur="${(9 + r / 5).toFixed(0)}s" repeatCount="indefinite"/><circle cx="${r + 6}" cy="0" r="${r > 20 ? 2 : 1.3}" fill="${cor}" filter="url(#brilho)"/></g>
+    <circle r="${r + 4}" fill="${cor}" opacity="0" filter="url(#luz)"><animate attributeName="opacity" values="0;0.18;0;0" keyTimes="0;0.08;0.25;1" dur="7s" begin="${f1(vez)}s" repeatCount="indefinite"/></circle>`
   const halo = aceso
     ? `<circle r="${r + 7}" fill="${cor}" opacity="0.18" filter="url(#luz)"><animate attributeName="opacity" values="0.08;0.32;0.08" dur="1.2s" repeatCount="indefinite"/></circle>
     <circle r="${r + 5}" fill="none" stroke="${cor}" stroke-width="2" stroke-linecap="round" stroke-dasharray="${f1(per * 0.22)} ${f1(per * 0.78)}"><animate attributeName="stroke-dashoffset" values="0;-${f1(per)}" dur="1.8s" repeatCount="indefinite"/></circle>`
     : ''
-  return `<g transform="translate(${f1(x)} ${f1(y)})">${halo}
-    <circle r="${r}" fill="${NO}" stroke="${cor}" stroke-width="${aceso ? 1.8 : 1}" stroke-opacity="${aceso ? 1 : 0.4}"${aceso ? ' filter="url(#brilho)"' : ''}/>
-    <g transform="scale(${escala})" fill="none" stroke="${cor}" stroke-width="${f1(1.5 / escala)}" stroke-linecap="round" stroke-linejoin="round" opacity="${aceso ? 1 : 0.45}">${icone}</g>
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${halo}${vida}
+    <circle r="${r}" fill="${NO}" stroke="${cor}" stroke-width="${aceso ? 1.8 : 1.2}" stroke-opacity="${aceso ? 1 : 0.75}"${aceso ? ' filter="url(#brilho)"' : ''}/>
+    <g transform="scale(${escala})" fill="none" stroke="${cor}" stroke-width="${f1(1.5 / escala)}" stroke-linecap="round" stroke-linejoin="round" opacity="${aceso ? 1 : 0.8}">${icone}</g>
   </g>`
 }
 
@@ -152,7 +164,7 @@ function texto(x: number, y: number, s: string, tam: number, cor: string, peso =
 }
 
 function estado(x: number, y: number, ativo: boolean, cor: string, vezes: number): string {
-  return ativo ? texto(x, y, '● trabalhando', 9.5, cor, 700, PISCA) : texto(x, y, `○ esperando${vezes ? ` · ${vezes}×` : ''}`, 9.5, DIM)
+  return ativo ? texto(x, y, '● trabalhando', 9.5, cor, 700, PISCA) : texto(x, y, `○ ocioso${vezes ? ` · ${vezes}×` : ''}`, 9.5, TEXTO, 400, '', 0.65)
 }
 
 /** Limite do painel para o texto de um Svg. */
@@ -192,13 +204,13 @@ export function agentesSvg(equipe: Equipe): { partes: { source: string; height: 
       const de: Pt = [x + (dx * (R_ESP + 2)) / dist, y + (dy * (R_ESP + 2)) / dist]
       const ate: Pt = [hx - (dx * (R_AJ + 2)) / dist, hy - (dy * (R_AJ + 2)) / dist]
       linhas.push(linha(de, ate, a.cor, on, 1))
-      nos.push(no(hx, hy, R_AJ, a.cor, ICONE_PAPEL[papel], on))
+      nos.push(no(hx, hy, R_AJ, a.cor, ICONE_PAPEL[papel], on, 1, AREAS.indexOf(a) + (papel === 'revisor' ? 0.3 : 0.6)))
       // Ajudante acima do especialista: o nome vai em cima, longe da linha que chega por baixo.
       const ly = hy < y ? hy - R_AJ - 6 : hy + R_AJ + 12
       nos.push(texto(hx, ly, papel, 8.5, on ? a.cor : DIM, on ? 700 : 400))
     }
 
-    nos.push(no(x, y, R_ESP, a.cor, ICONES[a.id], ativo))
+    nos.push(no(x, y, R_ESP, a.cor, ICONES[a.id], ativo, 1, AREAS.indexOf(a)))
     nos.push(texto(x, y + R_ESP + 16, a.titulo, 12, ativo ? a.cor : TEXTO, 700))
     nos.push(texto(x, y + R_ESP + 28, a.apelido, 9.5, a.cor, 400, '', ativo ? 1 : 0.75))
     nos.push(estado(x, y + R_ESP + 41, ativo, a.cor, total))
