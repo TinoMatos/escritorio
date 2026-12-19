@@ -133,22 +133,41 @@ function quadro(id: Area, equipe: Equipe): string {
   ${estado}</g>`
 }
 
-export function agentesSvg(equipe: Equipe): { source: string; height: number; alt: string } {
+/**
+ * Faixas do desenho: o painel recusa um Svg com mais de 131072 caracteres e cada
+ * ilustração embutida tem uns 40-60 mil. Então a aba sai em 4 Svgs empilhados, um
+ * por andar do organograma, cada um com o recorte (viewBox) do seu andar.
+ */
+const FAIXAS: { y0: number; y1: number; areas: Area[] }[] = [
+  { y0: 0, y1: 342, areas: ['lider'] },
+  { y0: 342, y1: 720, areas: ['frontend', 'backend'] },
+  { y0: 720, y1: 1085, areas: ['banco', 'devops'] },
+  { y0: 1085, y1: AH, areas: ['qa', 'seguranca'] },
+]
+
+/** Limite do painel para o texto de um Svg. */
+export const LIMITE_SVG = 131072
+
+export function agentesSvg(equipe: Equipe): { partes: { source: string; height: number }[]; height: number; alt: string } {
   const c = (id: Area) => QUADROS[id].x + QUADROS[id].w / 2
   const fimLider = QUADROS.lider.y + QUADROS.lider.h
   const fimLinha1 = QUADROS.frontend.y + QUADROS.frontend.h
   const fimLinha2 = QUADROS.banco.y + QUADROS.banco.h
   const barra = fimLider + 22
   const linhas = `<path d="M${c('lider')} ${fimLider} V${barra} M${c('frontend')} ${barra} H${c('backend')} M${c('frontend')} ${barra} V${QUADROS.frontend.y} M${c('backend')} ${barra} V${QUADROS.backend.y} M${c('banco')} ${fimLinha1} V${QUADROS.banco.y} M${c('devops')} ${fimLinha1} V${QUADROS.devops.y} M${c('qa')} ${fimLinha2} V${QUADROS.qa.y} M${c('seguranca')} ${fimLinha2} V${QUADROS.seguranca.y}" stroke="${TINTA}" stroke-width="4" fill="none"/>`
-  const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AW} ${AH}">
+  const partes = FAIXAS.map(f => {
+    const h = f.y1 - f.y0
+    const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${f.y0} ${AW} ${h}">
   <defs><pattern id="grade" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#c9d2dc" stroke-width="0.8"/></pattern></defs>
-  <rect width="${AW}" height="${AH}" fill="#dfe5ec"/><rect width="${AW}" height="${AH}" fill="url(#grade)"/>
+  <rect y="${f.y0}" width="${AW}" height="${h}" fill="#dfe5ec"/><rect y="${f.y0}" width="${AW}" height="${h}" fill="url(#grade)"/>
   ${linhas}
-  ${(['lider', 'frontend', 'backend', 'banco', 'devops', 'qa', 'seguranca'] as Area[]).map(id => quadro(id, equipe)).join('\n  ')}
+  ${f.areas.map(id => quadro(id, equipe)).join('\n  ')}
 </svg>`
+    return { source, height: h }
+  })
   const rodando = Object.entries(equipe.porAgente).filter(([, v]) => v.rodando > 0).map(([n]) => n)
   return {
-    source,
+    partes,
     height: AH,
     alt: `Equipe unidps: líder, Michelangelo (front-end), Leonardo (back-end), Donatello (banco de dados), Rafael (DevOps), QA e Segurança, cada um com revisor e testador. ${rodando.length ? `Trabalhando agora: ${rodando.join(', ')}.` : 'Ninguém trabalhando agora.'}`,
   }

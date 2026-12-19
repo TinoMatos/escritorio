@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 import { classificar } from './register'
-import { agentesSvg, ehDaEquipe } from './agentes'
+import { LIMITE_SVG, agentesSvg, ehDaEquipe } from './agentes'
 
 const PANE = {
   plugin: 'escritorio',
@@ -440,8 +440,12 @@ test('aba Agentes: desenha a equipe unidps e acende só quem está trabalhando',
   const ui = await $.ui.mount({ ...PANE, surface: 'vscode' })
   await ui.press({ key: 'v-agentes' })
   const svg = ((await ui.find({ type: 'Svg' })) as { props?: { source?: string; alt?: string } } | undefined)?.props
-  for (const nome of ['Líder', 'Michelangelo', 'Leonardo', 'Donatello', 'Rafael', 'Qualidade', 'Segurança']) expect(svg?.source ?? '').toContain(nome)
   expect(svg?.alt ?? '').toContain('Ninguém trabalhando agora')
+  // O painel recusa Svg acima de 131072 caracteres: cada faixa tem que caber.
+  const todas = agentesSvg({ porAgente: {} })
+  for (const p of todas.partes) expect(p.source.length).toBeLessThan(LIMITE_SVG)
+  const tudo = todas.partes.map(p => p.source).join('')
+  for (const nome of ['Líder', 'Michelangelo', 'Leonardo', 'Donatello', 'Rafael', 'Qualidade', 'Segurança']) expect(tudo).toContain(nome)
   expect((await ui.find({ type: 'Text', text: /ninguém chamado ainda/ }))).toBeDefined()
   await ui.unmount()
 
@@ -449,7 +453,7 @@ test('aba Agentes: desenha a equipe unidps e acende só quem está trabalhando',
 
   const um = agentesSvg({ porAgente: { 'unidps-banco-revisor': { vezes: 1, rodando: 1, at: 0, tarefa: 'revisar' } } })
   expect(um.alt).toContain('Trabalhando agora: unidps-banco-revisor')
-  expect(um.source.match(/● trabalhando/g)?.length).toBe(1)
+  expect(um.partes.map(p => p.source).join('').match(/● trabalhando/g)?.length).toBe(1)
   expect(ehDaEquipe('unidps-devops-testador')).toBe(true)
   expect(ehDaEquipe('Explore')).toBe(false)
 })

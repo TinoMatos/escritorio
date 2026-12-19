@@ -2168,8 +2168,8 @@ export const register: Register = on => {
       abertoEm = now
     }
     // Sem filtros nas duas abas: no editor cada filtro é recalculado em todo quadro.
-    const source = leve(cenaEquipe ? cenaEquipe.source : arsenal ? arsenal.source : topology(o, now))
-    const altura = cenaEquipe ? cenaEquipe.height : arsenal ? arsenal.height : H
+    const source = cenaEquipe ? '' : leve(arsenal ? arsenal.source : topology(o, now))
+    const altura = arsenal ? arsenal.height : H
     const vozLigada = Boolean(await $.store.get(VOZ))
     const tempo = linhaDoTempoSvg(o.timeline, now, width, 8, o.isWorking)
     const painelClaude = (
@@ -2218,7 +2218,15 @@ export const register: Register = on => {
             }}
           />
         </Box>
-        <Svg source={source} alt={alt} width={width} height={Math.round((width * altura) / W)} isInteractive />
+        {cenaEquipe ? (
+          <Box key="equipe" flexDirection="column">
+            {cenaEquipe.partes.map((p, i) => (
+              <Svg key={`equipe-${i}`} source={p.source} alt={i === 0 ? alt : ''} width={width} height={Math.round((width * p.height) / W)} isInteractive />
+            ))}
+          </Box>
+        ) : (
+          <Svg source={source} alt={alt} width={width} height={Math.round((width * altura) / W)} isInteractive />
+        )}
         {explorador}
         {mode === 'agentes' ? listaEquipe : mode === 'skills' ? listaSkills : painelClaude}
       </Box>
