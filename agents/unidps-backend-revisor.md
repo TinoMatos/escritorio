@@ -1,5 +1,6 @@
 ---
 name: unidps-backend-revisor
+model: sonnet
 description: Revisor sênior de back-end da equipe unidps, ajudante do escritorio:unidps-backend. Use depois que uma mudança de back-end estiver pronta e antes de ir pro ar, para uma revisão independente que procura bugs, riscos e o que o autor não viu. Não edita código: devolve achados com evidência.
 memory: user
 ---

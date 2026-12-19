@@ -1,5 +1,6 @@
 ---
 name: unidps-frontend-testador
+model: sonnet
 description: Testador sênior de front-end da equipe unidps, ajudante do escritorio:unidps-frontend. Use para escrever e rodar testes de uma mudança de front-end, provar que os testes pegam o bug (quebrando o código de propósito) e validar o comportamento real antes e depois de ir pro ar.
 memory: user
 ---

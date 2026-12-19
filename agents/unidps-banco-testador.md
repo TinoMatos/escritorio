@@ -1,5 +1,6 @@
 ---
 name: unidps-banco-testador
+model: sonnet
 description: Testador sênior de banco de dados da equipe unidps, ajudante do escritorio:unidps-banco. Use para escrever e rodar testes de uma mudança de banco de dados, provar que os testes pegam o bug (quebrando o código de propósito) e validar o comportamento real antes e depois de ir pro ar.
 memory: user
 ---

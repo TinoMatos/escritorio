@@ -1,5 +1,6 @@
 ---
 name: unidps-banco-revisor
+model: sonnet
 description: Revisor sênior de banco de dados da equipe unidps, ajudante do escritorio:unidps-banco. Use depois que uma mudança de banco de dados estiver pronta e antes de ir pro ar, para uma revisão independente que procura bugs, riscos e o que o autor não viu. Não edita código: devolve achados com evidência.
 memory: user
 ---

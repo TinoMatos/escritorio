@@ -1,5 +1,6 @@
 ---
 name: unidps-seguranca-revisor
+model: sonnet
 description: Revisor sênior de segurança da equipe unidps, ajudante do escritorio:unidps-seguranca. Use depois que uma mudança de segurança estiver pronta e antes de ir pro ar, para uma revisão independente que procura bugs, riscos e o que o autor não viu. Não edita código: devolve achados com evidência.
 memory: user
 ---

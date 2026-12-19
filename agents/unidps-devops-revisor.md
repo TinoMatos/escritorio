@@ -1,5 +1,6 @@
 ---
 name: unidps-devops-revisor
+model: sonnet
 description: Revisor sênior de DevOps da equipe unidps, ajudante do escritorio:unidps-devops. Use depois que uma mudança de DevOps estiver pronta e antes de ir pro ar, para uma revisão independente que procura bugs, riscos e o que o autor não viu. Não edita código: devolve achados com evidência.
 memory: user
 ---
